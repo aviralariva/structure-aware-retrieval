@@ -1,0 +1,145 @@
+[
+ [
+  "X10",
+  "FourCastNet forecast the formation, intensification and track of Hurricane Michael",
+  1.0,
+  0.5,
+  {
+   "read, not written": 3,
+   "found": 3
+  }
+ ],
+ [
+  "X11",
+  "on JFT subsets ResNets do better at 9M images, ViT better from 90M images",
+  0.8,
+  0.16666666666666666,
+  {
+   "shown, not opened": 1,
+   "read, not written": 4,
+   "found": 1
+  }
+ ],
+ [
+  "X13",
+  "DPO and PPO are also compared under distribution shift on CNN/DailyMail",
+  1.0,
+  0.16666666666666666,
+  {
+   "read, not written": 4,
+   "found": 1,
+   "opened, text cut": 1
+  }
+ ],
+ [
+  "X13",
+  "DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning",
+  1.0,
+  0.5,
+  {
+   "found": 3,
+   "shown, not opened": 2,
+   "read, not written": 1
+  }
+ ],
+ [
+  "X13",
+  "DPO uses beta 0.5 for TL;DR",
+  0.6,
+  0.16666666666666666,
+  {
+   "read, not written": 5,
+   "found": 1
+  }
+ ],
+ [
+  "X14",
+  "DPR top-20 accuracy on NQ 78.4 vs BM25 59.1",
+  1.0,
+  0.16666666666666666,
+  {
+   "read, not written": 5,
+   "found": 1
+  }
+ ],
+ [
+  "X16",
+  "GraphRAG was evaluated only on two corpora of about 1 million tokens",
+  1.0,
+  0.5,
+  {
+   "found": 3,
+   "read, not written": 3
+  }
+ ],
+ [
+  "X17",
+  "IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS",
+  1.0,
+  0.5,
+  {
+   "found": 3,
+   "read, not written": 3
+  }
+ ],
+ [
+  "X18",
+  "CLMB recovers the most near-complete genomes",
+  1.0,
+  0.16666666666666666,
+  {
+   "read, not written": 5,
+   "found": 1
+  }
+ ],
+ [
+  "X18",
+  "SCEPTR pre-trained on close to a million paired TCRs",
+  0.8,
+  0.16666666666666666,
+  {
+   "read, not written": 4,
+   "shown, not opened": 1,
+   "found": 1
+  }
+ ],
+ [
+  "X18",
+  "ablations show autocontrastive learning is the main factor in SCEPTR's performance",
+  1.0,
+  0.5,
+  {
+   "read, not written": 2,
+   "found": 3,
+   "shown, not opened": 1
+  }
+ ],
+ [
+  "X19",
+  "METAGENE-1 is pretrained on over 1.5 trillion base pairs from wastewater",
+  0.6,
+  0.0,
+  {
+   "read, not written": 6
+  }
+ ],
+ [
+  "X20",
+  "VirFinder trained on genomes sequenced before 1 January 2014 and tested on later ones",
+  1.0,
+  0.0,
+  {
+   "read, not written": 6
+  }
+ ],
+ [
+  "X21",
+  "GraphCast is a graph neural network on a multi-mesh from an icosahedron refined 6 times",
+  0.8,
+  0.3333333333333333,
+  {
+   "read, not written": 4,
+   "found": 2
+  }
+ ]
+]
