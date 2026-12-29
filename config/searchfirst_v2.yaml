@@ -1,0 +1,164 @@
+# Search-first agent v2 (src/sar/agent/searchfirst_v2.py): settings and role prompts.
+# Changes are switched on one at a time for the eval: notebook -> k / per-section decisions -> graph tools.
+# Command-line --set key=value (scripts/run_eval_v2.py) overrides any setting.
+
+settings:
+  notebook: true            # run log (reasoning, tool calls with one-line results, kept/dropped, open facts) in every analyse call
+  mode: tools               # hits = per-hit keep/expand/drop (v1); sections = per-section actions (read/search/done);
+                            # tools = sections + hit_map, outline and neighbors
+  k: 128                    # hits per search: a ceiling, lowered automatically when the analyse prompt would not fit;
+                            # or auto (from the context below)
+  context_limit: 131072     # served model's context (LM Studio load setting); no prompt may exceed it
+  token_factor: 1.15        # real model tokens per estimated token: measured 0.91-1.05 on the store, plus margin
+  context_margin: 2048      # tokens kept free in every prompt
+  budget: auto              # evidence ceiling: auto = context - answer prompt - question - answer cap - images
+                            # (a ceiling, not a target: the agent still stops when done); a number overrides --budget
+  image_reserve: 8000       # tokens reserved for images in the answer prompt
+  image_tokens: 2000        # tokens assumed per attached image
+  prefill_tps: 150          # request timeout = base + prompt tokens / prefill_tps (long prompts get longer)
+  k_share: 0.5              # share of the context the analyse prompt may fill
+  output_reserve: 4096
+  hit_tokens: 112           # measured mean tokens per hit line (420-char snippet + header) on the 100-paper store
+  k_min: 10
+  k_cap: 256
+  max_rounds: 6             # analyse calls (3 was the v1 setting with mode hits)
+  max_expansions: 8         # mode hits only
+  max_actions: 8            # per analyse call (modes sections/tools)
+  carry_hits: 30            # modes sections/tools: best unread hits shown again after a round that only read
+  read_abstracts: true      # before the first analysis, read the abstract of every paper the question names
+  abstract_max_tokens: 1500 # a larger 'abstract' node (body filed under it) gives its first passage instead
+  read_before_search: true  # after dry_searches searches in a row with no read, the round reads instead of searching
+  dry_searches: 2
+  snippets_are_leads: true  # values that cite no [E#] are marked unread; a 'done' on them is sent back once
+  notes: false               # the analyse turn notes every fact of newly read evidence (with [E#]); code merges them across rounds
+  notes_extra_tokens: 800   # output room the notes add to analyse_max_tokens
+  answer_repair: false       # the notes go to the answer call; a draft missing a noted value gets one repair call
+  repair_max_items: 12
+  tables_in_reads: true     # read text names its tables/figures by id and includes a table's rows when they fit
+  number_tables: true       # a search for a question (or missing items) about numbers returns up to number_tables_n tables
+  number_tables_n: 3
+  reread_hint: true         # a read of only already-held items lists the papers' unread tables and appendix sections
+  table_rows_max_tokens: 800       # tables_in_reads: a longer table gets its id-and-size line only (read it by its id)
+  table_rows_item_max_tokens: 1500 # tables_in_reads: rows of all tables in one read item stay under this
+  table_index: headers      # asset index: headers = caption, mentions, header row and row names; caption = the old index
+  table_markers: true       # the hit map names each section's tables (id + short caption) and the table a passage shows
+  flag_table_images: true   # a badly parsed table (garbled, merged cells, truncated) that is read brings its image along,
+                            # to the analysis (once, newest first) and to the answer
+  flag_images_max: 2        # flag_table_images: most images in one analysis call
+  read_first_history: true  # read_before_search also considers earlier rounds' unread hits (and their sections' tables)
+  answer_thinking_cap: 0           # answer call: OpenRouter reasoning.max_tokens; 0 = off (inference-net accepts but does not enforce it), the effort setting applies
+  answer_continue: true            # an answer cut off at the output cap gets one continuation call, little thinking
+  abstracts_overview: false # a value backed only by an abstract is sent back once, like a snippet value
+  read_cap: 6000            # most tokens one read may add; a larger section comes back as a summary
+  passage_reads_section: true  # modes sections/tools: reading a passage reads its whole section when that fits read_cap
+  log_max_tokens: 3000      # the run log is cut from the oldest rounds beyond this
+  live_log: reports/eval/live.log   # every model call streams here as it runs (tail -f)
+  live_full_log: reports/eval/live_full.log   # every prompt in full (system + user), then thinking and output
+  gap_timeout: 60           # stop a call when no token came for this long (the first token waits llm_timeout + prompt/prefill_tps)
+  thinking_tokens: 4000        # reasoning models: room for thinking on top of each output cap
+  json_mode: prompt         # schema = server-side JSON schema; prompt = schema in the prompt, parsed after (models that think first)
+  reasoning_effort: medium    # reasoning models: sent as reasoning_effort when set
+  plan_max_tokens: 800      # output caps: constrained JSON without a cap can loop (one read listed s_u1..s_u128+)
+  analyse_max_tokens: 2000
+  composer_max_tokens: 3000 # output cap of the answer (v1 had none)
+  composer_thinking_tokens: 12000  # thinking room of the answer call when thinking is on (X12: 5.5k thinking left 1.5k for the answer)
+  llm_timeout: 300          # base seconds per model request (grows with prompt length), then one retry
+  image_timeout: 150        # answer calls with images: one try at full size, one with images downscaled, then without
+  image_retry_px: 768       # long side of the downscaled images
+  composer_mode: single     # single = one answer call (v1); extract = per-paper fact lists first (map), then the answer
+  parallel: 4               # server slots used by the per-paper fact calls
+
+roles:
+  plan: >-
+    You start the search for an answer in a library of research papers from several fields. First write in `why`, in
+    one or two sentences, what the question needs and from which papers. Then pick the relevant keywords and
+    keyphrases to search for and, only where the question suggests them, optional hints.
+
+  analyse_hits: >-
+    You read search results for a question. First write in `why`, in two or three sentences, what you have, what is
+    still missing and what you will do next; use the run log so you do not repeat a search or a read that gave
+    nothing. For every hit decide keep (its text helps answer), expand (promising but incomplete: neighbors = text
+    around it, section = its whole section, parent = the section above, similar = passages like it, figure = figures
+    or tables it refers to, cited = papers it cites) or drop. A hit of kind 'paper' is a whole paper's card: keep it
+    when the question is about which papers exist or what they propose. When the question asks which papers do
+    something, keep the best hit of every paper that fits, not just one. Then say what is missing and give new keyphrase
+    searches for it, or set done. List in `found` every specific thing the question asks for with the value the text
+    states, or an empty value. Check that the value belongs to the main setup the question asks about, not to a side
+    experiment (main results table, not a dev-set ablation). Set done only when every value is found.
+    When the question names several papers or asks about several things, each one needs its own evidence: keep the
+    best hit of every named paper, and list as missing, per paper, the specific facts it still lacks (e.g. 'GraphRAG
+    limitations', 'DPR NQ top-20 test accuracy'). Each next search names that paper as subject and the fact as
+    keyphrases, in the words the paper would print (limitations, ablation, Table, beta, training data) - never a
+    rewording of the whole question. Prefer the passage that states the fact (a limitations or discussion section, a
+    results table, implementation details) over an abstract or a passage that only mentions the topic.
+
+  analyse_actions: >-
+    You direct the reading of research papers to answer a question. The search results are shown as a map per paper:
+    the sections that hold hits, with their ids, sizes and the hit snippets; other parts are counted, not shown. First
+    write in `why`, in two or three sentences, what you have, what is still missing and what you will do next; use
+    the run log so you do not repeat a search or a read that gave nothing.
+    Then choose actions, at most {max_actions}, each on ids shown to you:
+    {tools}
+    Decide per section, not per passage: read the section that states what the question asks rather than an abstract
+    or a passage that only mentions the topic. Read a single passage or figure only when its section is much larger
+    than what you need. Reading is cheap while the budget is large: open the sections whose snippets bear on the
+    question (up to 8 ids per read), in one round.
+    When the question names several papers or asks about several things, each needs its own evidence: act on every
+    named paper, and list as missing, per paper, the specific facts it still lacks, in a few words (e.g. 'PaperX
+    batch size'), not as sentences. A search names that paper as subject and the fact as keyphrases, in the words
+    the paper would print - never a rewording of the whole question.
+    List in `found` every specific thing the question asks for with the value the evidence states, or an empty value;
+    check that it belongs to the main setup, not a side experiment (main results table, not a dev-set ablation). Use
+    `done` only when every value is found in the evidence, or nothing more can be found.
+    Snippets are leads, not evidence: a value you saw only in a snippet must be read (open its section) before you
+    give it in `found` with its [E#], or say done. When snippets bear on a missing item, read those sections before
+    searching again; search only for what no shown snippet covers.
+    Format example only - an invented paper whose ids do not exist; never act on these ids:
+    {"why": "ex0000.11111 (hive sensors) has hits in methods and results; I have the sensor count, not the sampling rate.",
+    "found": [{"asked": "sensor count", "value": "12 sensors per hive [E1]"}, {"asked": "sampling rate", "value": ""}],
+    "missing": ["ex0000.11111 sampling rate"],
+    "actions": [{"tool": "read", "ids": ["ex0000.11111/s3.2", "ex0000.11111/s4"]},
+    {"tool": "search", "subject": "hive sensors", "keyphrases": ["sampling rate", "Hz"], "scope": ["ex0000.11111"]},
+    {"tool": "outline", "ids": ["ex0000.11111"], "depth": 2}]}
+
+  notes_rule: >-
+    In `notes`, write down every fact in the evidence added since your last turn that answers any part of the
+    question - numbers with their metric, dataset and setting, table rows, names, findings - one per entry, each with
+    its [E#]. The notes are kept across rounds and given to the answer writer; a fact you do not note may be lost.
+    Do not repeat earlier notes, and do not note what only a snippet shows.
+
+  extract: >-
+    You list facts for a question from the evidence of one research paper. Go through every evidence item and list
+    each fact that answers any part of the question: numbers with their metric, dataset and setting; method details;
+    names; findings; limitations. Copy numbers exactly. Give each fact the [E#] ids that state it. Leave out what does
+    not bear on the question. Do not add anything the evidence does not say.
+
+  tool_read: "read: ids of sections (preferred), passages, figures/tables or papers; reading is cheap - open the sections (up to 8) whose snippets bear on the question; a too-large section comes back summarised. Example: {\"tool\": \"read\", \"ids\": [\"<paper>/s3.2\", \"<paper>/s5\"]}"
+  tool_search: "search: subject + 1-4 keyphrases (required: short words the paper would print, never sentences); scope = paper or section ids to stay inside (optional). Example: {\"tool\": \"search\", \"subject\": \"<paper name>\", \"keyphrases\": [\"learning rate\", \"warmup\"], \"scope\": [\"<paper>\"]}"
+  tool_outline: "outline: one paper or section id; its sections with ids, sizes, what is read (depth 1-3); use it before concluding that a paper does not state something. Example: {\"tool\": \"outline\", \"ids\": [\"<paper>\"], \"depth\": 2}"
+  tool_neighbors: "neighbors: one passage id (like <paper>#s3.2#1; not a section, paper or figure) and edges from next (text around it), refers_to (its figures/tables), cites (papers it cites), similar (passages like it); the results come back as new hits. Example: {\"tool\": \"neighbors\", \"ids\": [\"<paper>#s3.2#1\"], \"edges\": [\"next\"]}"
+  tool_done: "done: no more reading is needed"
+
+  # S4 and S5 of config/commandments_searchfirst.yaml speak of keep/expand on hits; in modes sections and tools the
+  # analyse call gets these wordings instead (same ids, other rules unchanged)
+  commandments_actions:
+    - id: S4
+      name: Judge by the text
+      rule: Decide from what a section or passage says, not from its heading or rank. Read what states the answer;
+        leave the rest.
+    - id: S5
+      name: Explore from what you found
+      rule: When a read passage is cut off, refers to something nearby, or points to a figure or a cited paper, follow
+        it (read its section, outline its paper, or neighbors next / refers_to / cites / similar) before starting a new
+        search.
+    - id: S8
+      name: Stop when sufficient
+      rule: Finish when the evidence states every specific thing asked for, and not before. Do not repeat a query. Do
+        not write that a paper says nothing about something until you have looked at its outline and read the sections
+        most likely to state it. When a missing item is a number or measurement, read the paper's abstract and its
+        results passages before concluding that it is not stated.
+  # added to the answer step's instructions (v2 only)
+  composer_extra: >-
+    When the question asks what papers report, state what the paper itself says, close to its own wording, and keep
+    its hedges (can still, not fully, limited to); do not present your own inference or an unrelated experimental
+    result as something the paper reports.

@@ -1,0 +1,59 @@
+# Commandments for the search-first agent (src/sar/agent/searchfirst.py).
+# Loop: search -> analyse -> explore from the hits -> (search again) -> answer.
+# Rules marked `enforced: code` hold even when the model ignores them.
+
+commandments:
+  - id: S1
+    name: Ground everything
+    rule: Every claim in the answer cites an evidence id like [E3]. Never cite an id that is not in the evidence list.
+    enforced: code          # unknown ids are removed; an answer without citations is rewritten once, then marked
+
+  - id: S2
+    name: Search first
+    rule: Search with the relevant keywords and keyphrases, not with questions or sentences. Give 1-4 different searches; one per paper or
+      concept when several are involved. The user's own question is always searched too.
+    enforced: code          # the raw question is added to the first round
+
+  - id: S3
+    name: Hints, not walls
+    rule: Papers, heading, years and section kinds are optional hints that lift matching results. Give one only when
+      the question suggests it. Set strict only when the question demands it ("only 2024"). Metadata can be missing
+      or wrong, so an unknown year or heading never rules a result out. A named model is not always the paper to read -
+      when the question is about others testing or using it, their papers come first.
+    enforced: code          # strict is ignored unless the question contains a demand
+
+  - id: S4
+    name: Judge by the text
+    rule: Decide from what a result says, not from its heading or rank. Keep what helps answer, expand what is
+      promising but incomplete, drop the rest.
+
+  - id: S5
+    name: Explore from what you found
+    rule: When a kept result is cut off, refers to something nearby, or points to a figure or a cited paper, expand
+      it (neighbors, parent, section, similar, figure, cited) before starting a new search.
+
+  - id: S6
+    name: Look at figures and tables
+    rule: For questions about a figure or table, keep the figure result so its image reaches the answer. If a table
+      is flagged truncated_html, trust the image.
+
+  - id: S7
+    name: Be fair in comparisons
+    rule: When comparing, or when the question names several papers, collect evidence for every side and every
+      named paper before finishing, and use all of it in the answer.
+    enforced: code          # a named paper with no evidence gets its own search and blocks done while rounds are left
+
+  - id: S8
+    name: Stop when sufficient
+    rule: Finish when the evidence states every specific thing asked for, and not before. Do not repeat a query.
+    enforced: code          # caps; repeated queries are skipped; one confirming search when a value is not stated twice
+
+  - id: S9
+    name: Say what is missing
+    rule: If a paper is not in the collection, or the evidence does not answer part of the question, say so plainly.
+      Never fill the gap from memory.
+
+  - id: S10
+    name: Respect the budget
+    rule: The answer never sees more than the context budget. Material too large to read is summarised.
+    enforced: code          # every addition to the evidence list is capped

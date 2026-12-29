@@ -1,0 +1,60 @@
+# Metadata schema: the fields documents, sections, chunks and assets can be filtered on.
+#
+# One entry per field:
+#   type          str | int | float | date | bool | list      (list: the record has several values; 'in'/'eq' match any)
+#   level         document | section | chunk | asset          where the value is set; it is inherited downwards
+#                 (document -> section -> chunk; document -> asset; a value set lower wins)
+#   source        where the adapter's record keeps it, if not under the record's own 'metadata' dict:
+#                 a record key, or key[].sub for a list of objects (authors[].name)
+#   description   shown to the model for the fields it may choose (filterable: true)
+#   allowed       the allowed values (optional);  range: [min, max] for numbers (optional)
+#   filterable    true: the model may filter or hint on it
+#   enforced      true: only the caller sets it (access rules); never shown to the model, never relaxed, applied
+#                 in the store itself so no path (search, read by id, outline, cited papers, quick, figures) sees
+#                 what it excludes
+#
+# Built-in, not declared here: doc_id (every level) and the structure (section ids, breadcrumbs, order).
+# Another collection replaces this file (settings: SAR_METADATA_SCHEMA=path).
+
+fields:
+  year:
+    type: int
+    level: document
+    source: year
+    description: publication year
+    range: [1900, 2100]
+    filterable: true
+  venue:
+    type: str
+    level: document
+    source: venue
+    description: journal or conference
+    filterable: true
+  authors:
+    type: list
+    level: document
+    source: authors[].name
+    description: author names
+    filterable: true
+  section_kind:
+    type: str
+    level: section
+    source: kind
+    description: what the section does
+    allowed: [abstract, intro, related, background, method, experiments, results, analysis, discussion,
+              limitations, conclusion, ethics, acknowledgments, appendix, references, other]
+    filterable: true
+  region:
+    type: str
+    level: section
+    source: region
+    description: part of the document
+    allowed: [front, body, appendix, references, back]
+    filterable: true
+  asset_kind:
+    type: str
+    level: asset
+    source: kind
+    description: kind of figure or table
+    allowed: [figure, chart, table, equation, algorithm, code]
+    filterable: true

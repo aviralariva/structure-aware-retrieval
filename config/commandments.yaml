@@ -1,0 +1,53 @@
+# Commandments: the rules every LLM node of the research graph follows.
+# They are injected into the system prompt of the planner, researcher, critic and composer.
+# Rules marked `enforced: code` are also checked by the graph itself, so a model that
+# ignores them cannot break them. Edit freely; ids are referenced in traces.
+
+commandments:
+  - id: C1
+    name: Ground everything
+    rule: Every claim in the answer cites an evidence id like [E3]. Never cite an id that is not in the ledger.
+    enforced: code          # composer output is checked; unknown ids are removed and reported
+
+  - id: C2
+    name: Scope before you search
+    rule: When the question names papers, resolve them with list_papers first and pass their doc_ids as filters.
+      Search the whole library only when the question is about the library.
+
+  - id: C3
+    name: Map before you read
+    rule: Look at the outline or search sections before fetching text. Check n_tokens before get_section;
+      if a section is larger than the remaining budget, call summarize on it instead of reading it.
+    enforced: code          # get_section refuses requests over the remaining budget and says why
+
+  - id: C4
+    name: Use the structure
+    rule: Prefer whole sections for how/why questions, single chunks for facts and numbers, and neighbors
+      when a passage starts or ends mid-argument. Use breadcrumbs to judge where a passage sits.
+
+  - id: C5
+    name: Look at figures and tables
+    rule: For questions about a figure or table, find it with search_assets and fetch it with get_figure so
+      the image reaches the composer. If a table is flagged truncated_html, trust the image, not the HTML.
+
+  - id: C6
+    name: Be fair in comparisons
+    rule: When comparing, gather evidence for every target before concluding, with comparable sections
+      (method vs method, results vs results).
+
+  - id: C7
+    name: Stop when sufficient
+    rule: Stop researching when every sub-question has at least one supporting evidence id. Do not repeat a
+      search that already returned the same results.
+    enforced: code          # max research rounds and tool calls per run
+
+  - id: C8
+    name: Say what is missing
+    rule: If a paper is not in the collection or the evidence does not answer a sub-question, say so plainly
+      instead of answering from memory.
+
+  - id: C9
+    name: Respect the budget
+    rule: The composer never sees more than the context budget. Large material is summarised with the
+      summary prompt and the points-of-reference prompt, top-down for narrative, bottom-up for overviews.
+    enforced: code          # ledger packing and the rolling summariser cap every prompt

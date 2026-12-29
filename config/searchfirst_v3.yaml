@@ -1,0 +1,88 @@
+# Search-first agent v3: v2 (config/searchfirst_v2.yaml) plus seven changes, each behind its own switch.
+# Run with:  scripts/run_eval_v2.py --config config/searchfirst_v3.yaml ...  (or SAR_V2_CONFIG=config/searchfirst_v3.yaml)
+# The service (port 8100) stays on v2 unless SAR_V2_CONFIG is set for it. Any switch can be turned off with --set key=false.
+#  1 stop_on_done: no recheck round after 'done'; open items are named in the log (code, no model call)
+#  2 model_tools [read, search, done] + cite_leads: no neighbors tool; a read lists the library papers its text cites
+#  3 read_outline (+ model_tools without outline): a read brings the paper's outline and table/figure ids, once per paper
+#  4 scope_from_text, missing_scoped, dry_searches 1, carry_hits 60: searches inside a named paper; reuse shown hits
+#  5 long_extract: a too-long section comes back as its best passages with neighbours, not a model summary
+#  6 plan_fallback, plan_thinking_tokens: a failed plan searches the question itself; less thinking for the plan
+#  8 off by default: table_snippets (a table hit shows header + best-matching rows), top_full N (the best N new
+#    passage hits of each search are read in full as evidence and leave the hit list)
+#  7 answer_checklist, answer_brief, composer/answer thinking 4000, composer_extra: checklist of asked parts, focused answer;
+#    not_found_wording: "not in the collection" about a paper that IS in the library becomes "not found in the papers I read"
+base: searchfirst_v2.yaml
+settings:
+  stop_on_done: true
+  cite_leads: true
+  cite_leads_max: 6
+  read_outline: true
+  read_outline_max_tokens: 450
+  model_tools:
+  - read
+  - search
+  - done
+  scope_from_text: true
+  missing_scoped: true
+  dry_searches: 1
+  carry_hits: 60
+  long_extract: true
+  plan_fallback: true
+  plan_thinking_tokens: 1500
+  answer_checklist: true
+  answer_brief: true
+  not_found_wording: true
+  composer_thinking_tokens: 4000
+  answer_thinking_cap: 4000
+  table_snippets: false
+  table_snippet_chars: 420
+  top_full: 0
+roles:
+  analyse_actions: 'You direct the reading of research papers to answer a question. The search results are shown as a map
+    per paper: the sections that hold hits, with their ids, sizes and the hit snippets; other parts are counted, not shown.
+    First write in `why`, in two or three sentences, what you have, what is still missing and what you will do next; use the
+    run log so you do not repeat a search or a read that gave nothing. Then choose actions, at most {max_actions}, each on
+    ids shown to you: {tools} Decide per section, not per passage: read the section that states what the question asks rather
+    than an abstract or a passage that only mentions the topic. Read a single passage or figure only when its section is much
+    larger than what you need. Reading is cheap while the budget is large: open the sections whose snippets bear on the question
+    (up to 8 ids per read), in one round. When the question names several papers or asks about several things, each needs
+    its own evidence: act on every named paper, and list as missing, per paper, the specific facts it still lacks, in a few
+    words (e.g. ''PaperX batch size''), not as sentences. A search names that paper as subject and the fact as keyphrases,
+    in the words the paper would print - never a rewording of the whole question. List in `found` every specific thing the
+    question asks for with the value the evidence states, or an empty value; check that it belongs to the main setup, not
+    a side experiment (main results table, not a dev-set ablation). Use `done` only when every value is found in the evidence,
+    or nothing more can be found. A read also brings, once per paper, the paper''s outline (sections and tables/figures with
+    their ids) and the library papers that the text just read cites; use them to choose the next read, or a search inside
+    that paper. When a value is in a table, read the table by its id. Snippets are leads, not evidence: a value you saw only
+    in a snippet must be read (open its section) before you give it in `found` with its [E#], or say done. When snippets bear
+    on a missing item, read those sections before searching again; search only for what no shown snippet covers. Format example
+    only - an invented paper whose ids do not exist; never act on these ids: {"why": "ex0000.11111 (hive sensors) has hits
+    in methods and results; I have the sensor count, not the sampling rate.", "found": [{"asked": "sensor count", "value":
+    "12 sensors per hive [E1]"}, {"asked": "sampling rate", "value": ""}], "missing": ["ex0000.11111 sampling rate"], "actions":
+    [{"tool": "read", "ids": ["ex0000.11111/s3.2", "ex0000.11111/s4"]}, {"tool": "search", "subject": "hive sensors", "keyphrases":
+    ["sampling rate", "Hz"], "scope": ["ex0000.11111"]}]}'
+  tool_read: 'read: ids of sections (preferred), passages, tables/figures or papers; reading is cheap - open the sections
+    (up to 8) whose snippets bear on the question; a too-large section comes back as an extract of its best-matching passages
+    (the other passages can be read by id). Example: {"tool": "read", "ids": ["<paper>/s3.2", "<paper>:tab2"]}'
+  tool_search: 'search: subject + 1-4 keyphrases (required: short words the paper would print, never sentences); scope = paper
+    or section ids to stay inside - use it when the paper is known, and keep paper ids out of the keyphrases. Example: {"tool":
+    "search", "subject": "<paper name>", "keyphrases": ["learning rate", "warmup"], "scope": ["<paper>"]}'
+  commandments_actions:
+  - id: S4
+    name: Judge by the text
+    rule: Decide from what a section or passage says, not from its heading or rank. Read what states the answer; leave the
+      rest.
+  - id: S5
+    name: Explore from what you found
+    rule: When a read passage is cut off, refers to a table or figure, or cites a paper that is in the library, follow it
+      (read the table or section by its id, or search inside the cited paper) before starting a new broad search.
+  - id: S8
+    name: Stop when sufficient
+    rule: Finish when the evidence states every specific thing asked for, and not before. Do not repeat a query. Do not write
+      that a paper says nothing about something until you have looked at its outline and read the sections most likely to
+      state it. When a missing item is a number or measurement, read the paper's abstract and its results passages or tables
+      before concluding that it is not stated.
+  composer_extra: When the question asks what papers report, state what the paper itself says, close to its own wording, and
+    keep its hedges (can still, not fully, limited to); do not present your own inference or an unrelated experimental result
+    as something the paper reports. If something was not found in the evidence, say it was not found in the papers read; say
+    a paper is not in the collection only when no evidence or citation shows it.

@@ -1,0 +1,119 @@
+"""Build eval/cases_complex.yaml from eval/cases_complex.src.yaml.
+
+Every point's quote must occur in its paper: in a chunk's text, or, when `asset` is given, in that asset's caption and
+table text (HTML tags removed). Matching normalises unicode (NFKC) and whitespace only. The chunk, section and asset
+ids found are written into the case, so the gold evidence always points at real records.
+
+Checks per case: >= 2 gold papers, >= 3 distinct gold sections, every gold paper has a point, quotes <= 200 chars,
+`cites` pairs exist in the chunks' cited_doc_ids. Exit code 1 if anything fails.
+
+    python scripts/build_complex_cases.py [--src eval/cases_complex.src.yaml] [--out eval/cases_complex.yaml]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+import yaml
+
+RECORDS = Path("data/store/records")
+
+
+def norm(t: str, html: bool = False) -> str:
+    t = unicodedata.normalize("NFKC", t or "")
+    if html:                                  # only table HTML; chunk text can hold a bare "<" (e.g. "<1000 bp")
+        t = re.sub(r"<[^>]+>", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def load(name: str) -> list[dict]:
+    return [json.loads(line) for line in open(RECORDS / f"{name}.jsonl")]
+
+
+def build(src: dict) -> tuple[dict, list[str]]:
+    chunks = load("chunks")
+    by_doc: dict[str, list[dict]] = {}
+    for c in chunks:
+        by_doc.setdefault(c["doc_id"], []).append(c)
+    assets = {a["asset_id"]: a for a in load("assets")}
+    sections = {(s["doc_id"], s["section_id"]): s for s in load("sections")}
+    errors: list[str] = []
+    out_cases = []
+    for case in src["cases"]:
+        cid = case["id"]
+        points, secs = [], {}
+        for p in case["points"]:
+            q, doc = norm(p["quote"]), p["doc"]
+            if len(p["quote"]) > 200:
+                errors.append(f"{cid}: quote over 200 chars: {p['quote'][:60]}")
+            ev = {"point": p["point"], "doc_id": doc, "quote": p["quote"]}
+            if p.get("manual_check"):
+                ev["manual_check"] = True  # scorer flags it: keyword match cannot judge it alone
+            if p.get("asset"):
+                a = assets.get(p["asset"])
+                if not a or a["doc_id"] != doc:
+                    errors.append(f"{cid}: unknown asset {p['asset']}")
+                    continue
+                if q not in norm((a.get("caption") or "") + " " + (a.get("content_html") or ""), html=True):
+                    errors.append(f"{cid}: quote not in asset {p['asset']}: {p['quote'][:70]}")
+                    continue
+                ev.update(asset_id=a["asset_id"], section_ids=[a["section_id"]], chunk_ids=[])
+            else:
+                hits = [c for c in by_doc.get(doc, []) if q in norm(c["text"])]
+                if not hits:
+                    errors.append(f"{cid}: quote not found in {doc}: {p['quote'][:70]}")
+                    continue
+                ev.update(chunk_ids=[c["chunk_id"] for c in hits],
+                          section_ids=list(dict.fromkeys(c["section_id"] for c in hits)))
+            ev["section_titles"] = [sections[(doc, s)]["title"] for s in ev["section_ids"] if (doc, s) in sections]
+            for s, t in zip(ev["section_ids"], ev["section_titles"]):
+                secs[(doc, s)] = t
+            points.append(ev)
+        papers = case["gold_papers"]
+        if len(papers) < 2:
+            errors.append(f"{cid}: fewer than 2 gold papers")
+        missing = set(papers) - {p["doc_id"] for p in points}
+        if missing:
+            errors.append(f"{cid}: gold papers without a point: {sorted(missing)}")
+        if len(secs) < 3:
+            errors.append(f"{cid}: only {len(secs)} distinct gold sections")
+        for a, b in case.get("cites", []):
+            if not any(b in c["cited_doc_ids"] for c in by_doc.get(a, [])):
+                errors.append(f"{cid}: {a} has no chunk citing {b}")
+        out_cases.append({
+            "id": cid, "type": "complex", "category": case["category"], "domains": case["domains"],
+            "question": case["question"], "gold_docs": papers, "cites": case.get("cites", []),
+            "gold_sections": [{"doc_id": d, "section_id": s, "title": t} for (d, s), t in secs.items()],
+            "min_sections": case["min_sections"],
+            "must_include": [p["point"] for p in points],
+            "evidence": points,
+            "reference_answer": case["reference_answer"].strip(),
+        })
+    return {"defaults": src.get("defaults", {}), "cases": out_cases}, errors
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default="eval/cases_complex.src.yaml")
+    ap.add_argument("--out", default="eval/cases_complex.yaml")
+    a = ap.parse_args()
+    data, errors = build(yaml.safe_load(open(a.src)))
+    for e in errors:
+        print("ERROR", e)
+    if errors:
+        return 1
+    head = ("# Complex eval cases: each needs several sections of several papers. GENERATED by\n"
+            "# scripts/build_complex_cases.py from eval/cases_complex.src.yaml - edit the source and rebuild.\n")
+    Path(a.out).write_text(head + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120))
+    for c in data["cases"]:
+        print(f"{c['id']} {c['category']:<18} papers={len(c['gold_docs'])} sections={len(c['gold_sections'])} "
+              f"points={len(c['must_include'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
