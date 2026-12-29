@@ -31,7 +31,7 @@ build-backend = "hatchling.build"
 packages = ["src/sar"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 markers = ["needs_library: needs the locally built paper library (data/store/records); skipped on a clean checkout"]
 
 [tool.ruff]
