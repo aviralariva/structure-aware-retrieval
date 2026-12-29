@@ -6,8 +6,16 @@ This separates answer-writing from retrieval: the same evidence goes in, so any 
 
   python scripts/composer_replay.py --runs reports/eval/20261223-fixes-12k reports/eval/20261223-v2-A-log \
       --modes single extract --reps 3 --out reports/eval/20261223-composer-replay
+
+v3 answer step with a switch changed, on the full state each run ended with, via OpenRouter with a spending cap:
+
+  python scripts/composer_replay.py --runs reports/eval/20261228-or-v3-x --cases X10 X11 --modes config --reps 1 \
+      --config config/searchfirst_v3.yaml --set answer_checklist=false --state final \
+      --backend openrouter --max-usd 0.10 --out reports/eval/<out>
 """
 from __future__ import annotations
+
+import os
 
 import argparse
 import json
@@ -47,6 +55,16 @@ def main():
     ap.add_argument("--cases-file", default="eval/cases_complex.yaml")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--config", default=None, help="agent config (e.g. config/searchfirst_v3.yaml); mode 'config' "
+                                                   "keeps its composer_mode")
+    ap.add_argument("--set", action="append", default=[], help="setting key=value on top of the config")
+    ap.add_argument("--state", choices=["steps", "final"], default="steps",
+                    help="steps: evidence rebuilt from the steps (v2); final: the whole state the run ended with "
+                         "(analysis, budget, every evidence item incl. top-hit reads)")
+    ap.add_argument("--backend", choices=["local", "openrouter"], default="local")
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--provider", default="inferact-vllm/openrouter")
+    ap.add_argument("--max-usd", type=float, default=0.10, help="openrouter: hard spending limit")
     a = ap.parse_args()
 
     cases = {c["id"]: c for c in yaml.safe_load((ROOT / a.cases_file).read_text())["cases"]}
@@ -61,12 +79,31 @@ def main():
             if not r.get("error"):
                 done.add((r["run"], r["id"], r["mode"], r["rep"]))
 
-    llm = openai_llm()
+    if a.config:
+        os.environ["SAR_V2_CONFIG"] = a.config
+    if a.backend == "openrouter":
+        from sar.agent import openrouter as orr
+        key = orr.api_key()
+        if not key:
+            raise SystemExit("OPENROUTER_API_KEY is not set; nothing was sent")
+        os.environ["SAR_BACKEND"] = "openrouter"
+        os.environ["SAR_OR_PROVIDER"] = a.provider
+        os.environ.setdefault("SAR_COST_FILE", str(out / "cost.jsonl"))
+        os.environ["SAR_MAX_USD"] = str(a.max_usd)
+        llm = openai_llm(base_url=orr.BASE_URL, model=a.model or "thinkingmachines/inkling-2-mini", api_key=key)
+    else:
+        llm = openai_llm(model=a.model)
+    sets = {}
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        sets[k] = int(v) if v.lstrip("-").isdigit() else {"true": True, "false": False}.get(v.lower(), v)
     corpus = Corpus.load(ROOT / "data/store/records", try_embedder=False)
     # one worker per request: the per-paper fact calls run one at a time inside a job, so at most `workers`
     # requests are open at once (the server has 4 slots; queued requests would count against the timeout)
-    nodes = {m: build_searchfirst_v2(corpus, llm, settings={**load_v2()[0], "composer_mode": m, "parallel": 1})
+    base = {**load_v2()[0], **sets, "parallel": 1}
+    nodes = {m: build_searchfirst_v2(corpus, llm, settings=base if m == "config" else {**base, "composer_mode": m})
              .nodes["composer"].bound for m in a.modes}
+    (out / "config.json").write_text(json.dumps({**vars(a), "settings": base}, indent=1, default=str))
     jobs = []
     for run in a.runs:
         for cid in want:
@@ -88,13 +125,16 @@ def main():
         t = time.time()
         row = {"run": run, "id": cid, "mode": m, "rep": r}
         try:
-            res = nodes[m].invoke(saved_state(rec))
+            state = saved_state(rec) if a.state == "steps" else \
+                {k: v for k, v in (rec.get("final") or {}).items() if k not in ("answer", "citations", "uncited")}
+            res = nodes[m].invoke(state)
             tr = res["trace"][-1]
             sc = score_complex(cases[cid], {**rec, "final": {"answer": res["answer"], "citations": res["citations"]}})
             row.update(found=sum(p["found"] for p in sc["points"]), supported=sc.get("points_supported"),
                        total=len(sc["points"]), complete=sc.get("complete"), seconds=round(time.time() - t, 1),
                        facts=tr.get("facts"), image_stage=tr.get("image_stage"), answer=res["answer"],
-                       found_points=[p["point"] for p in sc["points"] if p["found"]])
+                       found_points=[p["point"] for p in sc["points"] if p["found"]],
+                       must_include=[x["hit"] for x in sc.get("must_include") or []])
         except Exception as e:  # noqa: BLE001
             row.update(error=f"{type(e).__name__}: {str(e)[:300]}", seconds=round(time.time() - t, 1))
         with lock:
