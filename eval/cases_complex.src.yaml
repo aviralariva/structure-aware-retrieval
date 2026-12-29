@@ -1,0 +1,505 @@
+# Source of the complex eval set (written 2026-12-23 by reading data/store/records, not from memory).
+# scripts/build_complex_cases.py checks every quote against its paper, finds the chunk/section it is in and writes
+# eval/cases_complex.yaml. Edit this file, then rebuild.
+#
+# Per point: point (what the answer must state; scored by keyword + number match), doc (paper id), quote (exact text
+# from that paper, <= 200 chars; whitespace is normalised when matching), optional asset (table/figure id when the
+# value is in a table: the quote is then matched against the asset's caption + table text).
+
+defaults:
+  max_context: 16000
+  needs_image: false
+
+cases:
+  - id: X10
+    category: claim_vs_test
+    domains: [meteorology]
+    question: >-
+      FourCastNet's authors say it can forecast extreme events such as tropical cyclones. What did a later study find
+      when it retrained FourCastNet without strong cyclones, and how does that square with the original claims?
+    gold_papers: ["2202.11214", "2410.14932"]
+    min_sections: 5
+    points:
+      - point: "FourCastNet claims to resolve extreme events such as tropical cyclones and atmospheric rivers"
+        doc: "2202.11214"
+        quote: "FourCastNet resolves extreme events such as tropical cyclones and atmospheric rivers"
+      - point: "FourCastNet forecast the formation, intensification and track of Hurricane Michael"
+        doc: "2202.11214"
+        quote: "the DL model is able to forecast the formation, intensification and track of the hurricane"
+      - point: "FourCastNet was trained on ERA5 from 1979 to 2015"
+        doc: "2202.11214"
+        quote: "The training dataset consists of data from the year 1979 to 2015 (both included)."
+      - point: "the later study removed Category 3-5 tropical cyclones (mslp below 988 hPa) from training"
+        doc: "2410.14932"
+        quote: "We therefore set the critical mslp threshold to 988.0 hPa to ensure that just 25% of the training data is excluded."
+      - point: "noTC forecasts a moderate Category 3 storm instead of Category 5 (false negative)"
+        doc: "2410.14932"
+        quote: "The model forecasts a moderate Category 3 TC rather than a devastating Category 5 TC"
+      - point: "models trained without one basin (noWP, noNA) still generalize across basins"
+        doc: "2410.14932"
+        quote: "Both FourCastNet-noWP and FourCastNet-noNA perform significantly better than FourCastNet-noTC"
+      - point: "gradient-wind balance is not observed within 200 km of the TC center"
+        doc: "2410.14932"
+        quote: "the gradient-wind balance is not observed within ∼ 200 km from the center of TCs"
+    reference_answer: >-
+      FourCastNet's authors state that, thanks to its 0.25° resolution, it resolves extreme events such as tropical
+      cyclones and atmospheric rivers, and show it forecasting the formation, intensification and track of Hurricane
+      Michael. It was trained on ERA5 from 1979 to 2015. The gray swan study retrained FourCastNet after removing every
+      sample with tropical mslp below 988 hPa (roughly Category 3-5 storms, 25% of the data). This noTC model forecasts a
+      moderate Category 3 storm where a Category 5 occurred, a false negative, so it cannot extrapolate to stronger
+      unseen storms. Models that only lost one basin (noWP, noNA) did significantly better than noTC, so FourCastNet
+      generalizes across basins for dynamically similar storms. Forecasts also lack gradient-wind balance within about
+      200 km of the storm center. The original claims hold for storm types seen in training, not for unseen extremes.
+
+  - id: X11
+    category: claim_vs_test
+    domains: [ml]
+    question: >-
+      The ViT paper argues that large-scale pre-training matters more than convolutional inductive bias. How does
+      CLIP, which trains ViT image encoders, bear this out? Give the data sizes and the compute comparison.
+    gold_papers: ["2010.11929", "2103.00020"]
+    min_sections: 5
+    points:
+      - point: "Transformers lack inductive biases of CNNs such as translation equivariance and locality"
+        doc: "2010.11929"
+        quote: "Transformers lack some of the inductive biases inherent to CNNs, such as translation equivariance and locality"
+      - point: "large scale training (14M-300M images) trumps inductive bias"
+        doc: "2010.11929"
+        quote: "However, the picture changes if the models are trained on larger datasets (14M-300M images). We find that large scale training trumps inductive bias."
+      - point: "on JFT subsets ResNets do better at 9M images, ViT better from 90M images"
+        doc: "2010.11929"
+        quote: "the 9M subset, but better on 90M+ subsets"
+      - point: "CLIP is trained on 400 million image-text pairs"
+        doc: "2103.00020"
+        quote: "we constructed a new dataset of 400 million (image, text) pairs"
+      - point: "CLIP trains 5 ResNets and 3 Vision Transformers"
+        doc: "2103.00020"
+        quote: "We train a series of 5 ResNets and 3 Vision Transformers."
+      - point: "CLIP vision transformers are about 3x more compute efficient than CLIP ResNets"
+        doc: "2103.00020"
+        quote: "CLIP vision transformers are about 3x more compute efficient than CLIP ResNets"
+      - point: "best CLIP model ViT-L/14 at 336 pixels is state of the art on 21 of 27 datasets"
+        doc: "2103.00020"
+        quote: "The best-performing CLIP model, using ViT-L/14 archiecture and 336-by-336 pixel images, achieved the state of the art in 21 of the 27 datasets"
+    reference_answer: >-
+      ViT's authors note that Transformers lack CNN inductive biases such as translation equivariance and locality, so
+      they generalize poorly on small data, but that training on 14M-300M images trumps inductive bias. On JFT subsets,
+      ResNets do better at 9M images while ViT is better from 90M images upward. CLIP trains on a new dataset of 400
+      million image-text pairs and trains 5 ResNets and 3 Vision Transformers as image encoders. It finds its vision
+      transformers about 3x more compute efficient than its ResNets. Its best model, ViT-L/14 at 336x336 pixels, reaches
+      the state of the art on 21 of 27 linear-probe datasets. CLIP thus supports the claim at a much larger data scale.
+
+  - id: X12
+    category: method_comparison
+    domains: [metagenomics]
+    question: >-
+      Kraken, Kraken 2, KrakenUniq and Bracken all build on k-mer classification. What does each one add, and which
+      speed, memory or accuracy gains does each report?
+    gold_papers: ["PMC4053813", "PMC6883579", "PMC6238331", "PMC12016282"]
+    min_sections: 5
+    points:
+      - point: "Kraken maps each k-mer to the lowest common ancestor (LCA) of genomes containing it"
+        doc: "PMC4053813"
+        quote: "At the core of Kraken is a database that contains records consisting of a k-mer and the LCA of all organisms whose genomes contain that k-mer."
+      - point: "Kraken classifies 4.1 million reads per minute, 909 times faster than Megablast"
+        doc: "PMC4053813"
+        quote: "Kraken classifies 100 base pair reads at a rate of over 4.1 million reads per minute, 909 times faster than Megablast"
+      - point: "Kraken's default database requires 70 GB of memory"
+        doc: "PMC4053813"
+        quote: "at present, the default database requires 70 GB"
+      - point: "Kraken 2 uses a compact hash table mapping minimizers to LCAs"
+        doc: "PMC6883579"
+        quote: "Kraken 2 introduces a probabilistic, compact hash table to map minimizers to LCAs"
+      - point: "Kraken 2 uses 85% less memory than Kraken 1"
+        doc: "PMC6883579"
+        quote: "a Kraken 2 database is about 85% smaller than a Kraken 1 database over the same references"
+      - point: "Kraken 2 classifies 93 million reads per minute, over 5 times faster than Kraken 1"
+        doc: "PMC6883579"
+        quote: "classifying paired-end data at over 93 million reads per minute while using 16 threads, a speed over 5 times faster than Kraken 1"
+      - point: "KrakenUniq counts unique k-mers per taxon with HyperLogLog"
+        doc: "PMC6238331"
+        quote: "a method for counting the number of unique k-mers identified for each taxon using the efficient cardinality estimation algorithm HyperLogLog"
+      - point: "unique k-mer counts separate true and false positives better than read counts"
+        doc: "PMC6238331"
+        quote: "Unique k-mer count separates true and false positives better than read counts"
+      - point: "Bracken re-estimates species abundance (Bayesian) from Kraken's LCA assignments"
+        doc: "PMC12016282"
+        quote: "Bracken (Bayesian Reestimation of Abundance after Classification with KrakEN) uses the taxonomic assignments made by Kraken"
+    reference_answer: >-
+      Kraken stores, for every k-mer, the lowest common ancestor (LCA) of the genomes containing it and classifies a read
+      from its k-mers; it reaches over 4.1 million reads per minute, 909 times faster than Megablast, but its default
+      database needs 70 GB of memory. Kraken 2 replaces the sorted k-mer list with a probabilistic compact hash table
+      mapping minimizers to LCAs, making the database about 85% smaller and classifying over 93 million reads per minute,
+      more than 5 times faster than Kraken 1. KrakenUniq adds a HyperLogLog count of unique k-mers per taxon, and these
+      counts separate true from false positives better than read counts. Bracken does not classify reads itself: it
+      takes Kraken's assignments, many of which stop at the LCA, and re-estimates species and genus abundance with a
+      Bayesian model.
+
+  - id: X13
+    category: method_comparison
+    domains: [ml]
+    question: >-
+      Compare how InstructGPT (PPO-based RLHF) and DPO optimise a language model on human preferences: the objective,
+      how each keeps the policy close to the reference model, and the results each reports.
+    gold_papers: ["2203.02155", "2305.18290"]
+    min_sections: 5
+    points:
+      - point: "InstructGPT adds a per-token KL penalty from the SFT model"
+        doc: "2203.02155"
+        quote: "we add a per-token KL penalty from the SFT model at each token to mitigate overoptimization of the reward model"
+      - point: "PPO-ptx mixes pretraining gradients into PPO to fix regressions (alignment tax)"
+        doc: "2203.02155"
+        quote: "This is an example of an “alignment tax” since our alignment procedure comes at the cost of lower performance on certain tasks"
+      - point: "outputs of the 1.3B PPO-ptx model are preferred to the 175B GPT-3"
+        doc: "2203.02155"
+        quote: "outputs from our 1.3B PPO-ptx model are preferred to those from the 175B GPT-3"
+      - point: "DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning"
+        doc: "2305.18290"
+        quote: "DPO can therefore optimize a policy using a simple binary cross entropy objective"
+      - point: "DPO win rate about 61% on TL;DR summarization vs PPO 57%"
+        doc: "2305.18290"
+        quote: "DPO has a win rate of approximately 61% at a temperature of 0.0, exceeding the performance of PPO at 57%"
+      - point: "DPO uses beta 0.5 for TL;DR"
+        doc: "2305.18290"
+        quote: "For TL;DR summarization, we use β = 0.5"
+      - point: "DPO and PPO are also compared under distribution shift on CNN/DailyMail"
+        doc: "2305.18290"
+        quote: "news articles in the test split of the CNN/DailyMail dataset"
+    reference_answer: >-
+      InstructGPT trains a reward model and then optimises the policy with PPO, adding a per-token KL penalty from the SFT
+      model to avoid over-optimising the reward model. Its PPO-ptx variant also mixes pretraining gradients into PPO to
+      reduce the alignment tax, the lower performance on some public NLP tasks. Outputs of the 1.3B PPO-ptx model are
+      preferred to those of the 175B GPT-3. DPO removes the reinforcement learning step and optimises the policy with a
+      simple binary cross-entropy objective on preference pairs, with β (0.5 for TL;DR) setting the strength of the
+      implicit KL constraint. On TL;DR summarization DPO reaches a win rate of about 61% against 57% for PPO, and the two
+      are also compared under distribution shift on CNN/DailyMail news articles.
+
+  - id: X14
+    category: numbers_alignment
+    domains: [ml]
+    question: >-
+      Collect the Natural Questions (NQ) retrieval numbers that DPR, Contriever and E5 report. For each, state the metric
+      and whether the model was supervised or unsupervised, so the numbers can be compared fairly.
+    gold_papers: ["2004.04906", "2112.09118", "2212.03533"]
+    min_sections: 4
+    points:
+      - point: "DPR top-20 accuracy on NQ 78.4 vs BM25 59.1"
+        doc: "2004.04906"
+        asset: "2004.04906:tab2"
+        quote: "BM25 59.1 66.9 55.0 70.9 68.8 73.7 76.7 71.1 84.1 80.0 DPR 78.4"
+      - point: "DPR top-100 accuracy on NQ 85.4"
+        doc: "2004.04906"
+        asset: "2004.04906:tab2"
+        quote: "DPR 78.4 79.4 73.2 79.8 63.2 85.4"
+      - point: "unsupervised Contriever recall@100 on NQ 77.1 vs BM25 76.0"
+        doc: "2112.09118"
+        asset: "2112.09118:tab11"
+        quote: "NQ 76.0 14.3 42.9 58.1 77.1"
+      - point: "fine-tuned Contriever nDCG@10 on BEIR NQ 49.8"
+        doc: "2112.09118"
+        asset: "2112.09118:tab2"
+        quote: "NQ 32.9 53.3 47.4 44.6 46.3 35.8 52.4 52.1 49.8 57.7"
+      - point: "unsupervised E5-PT large nDCG@10 on NQ 41.7 vs Contriever 25.4"
+        doc: "2212.03533"
+        asset: "2212.03533:tab1"
+        quote: "NQ 32.9 11.7 18.1 25.4 - 37.3 39.0 41.7"
+      - point: "fine-tuned E5 large R@20 on NQ 86.4"
+        doc: "2212.03533"
+        asset: "2212.03533:tab12"
+        quote: "E5large ✗ 39.4 98.7 86.4 90.5"
+    reference_answer: >-
+      DPR reports top-20 retrieval accuracy on the NQ test set of 78.4 for its single-dataset supervised model against
+      59.1 for BM25, and 85.4 top-100. Contriever, trained without labels, reaches a recall@100 of 77.1 on NQ against 76.0
+      for BM25, and after fine-tuning on MS MARCO an nDCG@10 of 49.8 on BEIR NQ. E5 reports that its unsupervised
+      E5-PT large reaches an nDCG@10 of 41.7 on NQ, against 25.4 for unsupervised Contriever, and its fine-tuned E5 large
+      reaches an R@20 of 86.4 on NQ. The metrics differ (top-k answer accuracy, recall@100, nDCG@10, R@20) and so do the
+      training settings, so only numbers with the same metric and setting can be compared directly.
+
+  - id: X15
+    category: numbers_alignment
+    domains: [meteorology]
+    question: >-
+      GraphCast, Pangu-Weather and FourCastNet all forecast at 0.25°. Line up their training years, their inference
+      speed and their headline skill or speed claims.
+    gold_papers: ["2212.12794", "2211.02556", "2202.11214"]
+    min_sections: 5
+    points:
+      - point: "GraphCast trained on 39 years (1979-2017) of ERA5"
+        doc: "2212.12794"
+        quote: "we used 39 years (1979–2017) of historical data from ECMWF's ERA5"
+      - point: "GraphCast makes a 10-day forecast in under 60 seconds on one Cloud TPU v4"
+        doc: "2212.12794"
+        quote: "a single Cloud TPU v4 device, GraphCast can generate a 0.25° resolution, 10-day forecast (at 6-hour steps) in under 60 seconds"
+      - point: "GraphCast outperforms operational systems on 90% of 1380 verification targets"
+        doc: "2212.12794"
+        quote: "outperforms the most accurate operational deterministic systems on 90% of 1380 verification targets"
+      - point: "Pangu-Weather trains on 1979-2017, validates on 2019, tests on 2018, 2020, 2021"
+        doc: "2211.02556"
+        quote: "we use the 1979–2017 (39 years of) data for training, the 2019 data for validation, and the 2018, 2020, 2021 data for testing"
+      - point: "Pangu-Weather inference takes 1,400 ms on a single GPU, more than 10000x faster than IFS"
+        doc: "2211.02556"
+        quote: "the inference cost of Pangu-Weather is merely 1,400ms on a single GPU"
+      - point: "FourCastNet trains on 1979-2015 and validates on 2016 and 2017"
+        doc: "2202.11214"
+        quote: "The validation dataset contains data from the years 2016 and 2017."
+      - point: "FourCastNet is about 45,000 times faster than NWP"
+        doc: "2202.11214"
+        quote: "FourCastNet is about 45,000 times faster than traditional NWP models on a node-hour basis"
+      - point: "FourCastNet takes 7 seconds on four GPUs for a 100-member 24-hour forecast (as reported by Pangu-Weather)"
+        doc: "2211.02556"
+        quote: "it takes only 7 seconds on four GPUs for making a 100-member, 24-hour forecast"
+    reference_answer: >-
+      GraphCast trains on 39 years (1979-2017) of ERA5, produces a 10-day 0.25° forecast in under 60 seconds on a single
+      Cloud TPU v4, and outperforms the best operational deterministic systems on 90% of 1380 verification targets.
+      Pangu-Weather also trains on 1979-2017, validates on 2019 and tests on 2018, 2020 and 2021; its inference takes
+      1,400 ms on a single GPU, which it puts at more than 10000x faster than the operational IFS. FourCastNet trains on
+      1979-2015 and validates on 2016-2017, and estimates itself at about 45,000 times faster than traditional NWP on a
+      node-hour basis. The Pangu-Weather paper reports that FourCastNet needs 7 seconds on four GPUs for a 100-member
+      24-hour forecast. The speed figures use different hardware and units, so they are not directly comparable.
+
+  - id: X16
+    category: limitations
+    domains: [ml]
+    question: >-
+      What limitations or failure modes do RAPTOR, GraphRAG and Self-RAG report about their own methods?
+    gold_papers: ["2401.18059", "2404.16130", "2310.11511"]
+    min_sections: 5
+    points:
+      - point: "about 4% of RAPTOR's summaries contained minor hallucinations"
+        doc: "2401.18059"
+        quote: "about 4% of the summaries contained minor hallucinations. These did not propagate to parent nodes"
+      - point: "RAPTOR tree construction cost scales linearly with document length"
+        doc: "2401.18059"
+        quote: "RAPTOR tree construction costs scale linearly with document length for each of the datasets"
+      - point: "GraphRAG was evaluated only on two corpora of about 1 million tokens"
+        doc: "2404.16130"
+        quote: "Our evaluation to date has focused on sensemaking questions specific to two corpora each containing approximately 1 million tokens."
+      - point: "GraphRAG did not compare fabrication rates (e.g. SelfCheckGPT)"
+        doc: "2404.16130"
+        quote: "Comparison of fabrication rates, e.g., using approaches like SelfCheckGPT"
+      - point: "longer chunks need fewer LLM calls but degrade recall"
+        doc: "2404.16130"
+        quote: "longer text chunks require fewer LLM calls for such extraction (which reduces cost) but suffer from degraded recall"
+      - point: "Self-RAG can still generate outputs not fully supported by citations"
+        doc: "2310.11511"
+        quote: "it can still generate outputs that are not fully supported by the citations"
+      - point: "longer, more fluent Self-RAG generations have more claims not fully supported by citations"
+        doc: "2310.11511"
+        quote: "there are often more claims that are not fully supported by citations"
+    reference_answer: >-
+      RAPTOR reports that about 4% of its generated summaries contained minor hallucinations, which did not propagate to
+      parent nodes or visibly hurt question answering, and that its tree construction cost grows linearly with document
+      length. GraphRAG says its evaluation covered only two corpora of about 1 million tokens each, so generalization to
+      other domains is open, and that it did not compare fabrication rates with methods such as SelfCheckGPT. It also
+      notes a chunk-size trade-off: longer chunks need fewer LLM calls but recall less of the information early in the
+      chunk. Self-RAG states it can still produce outputs not fully supported by its citations, and that longer, more
+      fluent generations tend to contain more such unsupported claims.
+
+  - id: X17
+    category: limitations
+    domains: [immunology]
+    question: >-
+      Bring together the obstacles to effective CAR-T cell therapy described across these reviews: what limits its
+      efficacy, what drives and treats cytokine release syndrome, and why do T cells in tumours become exhausted?
+    gold_papers: ["PMC8024391", "PMC6003181", "PMC4669840"]
+    min_sections: 6
+    points:
+      - point: "antigen escape: partial or complete loss of target antigen expression"
+        doc: "PMC8024391"
+        quote: "display either partial or complete loss of target antigen expression. This phenomenon is known as antigen escape."
+      - point: "restricted trafficking and limited tumor infiltration"
+        doc: "PMC8024391"
+        quote: "antigen escape, restricted trafficking, and limited tumor infiltration"
+      - point: "CRS is mediated by IL-6 and treated with tocilizumab and corticosteroids"
+        doc: "PMC8024391"
+        quote: "CRS is believed to be primarily mediated by IL-6 and therefore, management relies on the use of IL-6 receptor blockade with tocilizumab and corticosteroids"
+      - point: "IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS"
+        doc: "PMC6003181"
+        quote: "IL-6, IL-10, and interferon"
+      - point: "endothelial cells are an important IL-6 source; endothelial activation links CRS with neurotoxicity"
+        doc: "PMC6003181"
+        quote: "endothelial cells seem to be an important source of IL-6 in severe CRS"
+      - point: "tocilizumab does not cross the blood-brain barrier, so corticosteroids are used for neurotoxicity"
+        doc: "PMC6003181"
+        quote: "Since tocilizumab does not cross the blood-brain-barrier it does not seem to be very effective against CRES"
+      - point: "exhausted T cells express inhibitory receptors PD-1, CTLA-4, TIM-3, LAG-3"
+        doc: "PMC4669840"
+        quote: "Exhausted T cells in cancer express high levels of inhibitory receptors, including PD-1, CTLA-4, TIM-3, LAG-3, BTLA and TIGIT"
+      - point: "CAR-T exhaustion is triggered by co-inhibitory pathways, so checkpoint blockade is combined"
+        doc: "PMC8024391"
+        quote: "development of this T cell exhaustion is triggered by co-inhibitory pathways"
+    reference_answer: >-
+      The CAR-T review lists antigen escape, the partial or complete loss of the target antigen, together with restricted
+      trafficking, limited tumour infiltration, on-target off-tumour effects, the immunosuppressive microenvironment and
+      severe toxicities as barriers. It describes cytokine release syndrome as mainly IL-6 mediated and managed with the
+      IL-6 receptor blocker tocilizumab and corticosteroids. The CRS review adds that IL-6, IL-10 and interferon-gamma are
+      the core elevated cytokines, that endothelial cells are an important IL-6 source in severe CRS and may link it to
+      neurotoxicity, and that tocilizumab does not cross the blood-brain barrier and so does little for CRES. The
+      exhaustion review explains that tumour T cells express inhibitory receptors such as PD-1, CTLA-4, TIM-3, LAG-3,
+      BTLA and TIGIT. The CAR-T review ties poor CAR-T persistence to exhaustion through co-inhibitory pathways, which is
+      why CAR-T is being combined with checkpoint blockade.
+
+  - id: X18
+    category: cross_domain
+    domains: [ml, metagenomics, immunology]
+    question: >-
+      Contrastive learning is used for text retrieval (Contriever), metagenomic binning (CLMB) and T cell receptor
+      representations (SCEPTR). How does each one build its positive pairs or augmented views, and what does each report
+      about that choice?
+    gold_papers: ["2112.09118", "2111.09656", "2406.06397"]
+    min_sections: 5
+    points:
+      - point: "Contriever samples two independent spans (cropping) from a document as a positive pair"
+        doc: "2112.09118"
+        quote: "This strategy thus samples independently two spans from a document to form a positive pair."
+      - point: "Contriever: in-batch negatives average 31.9 vs MoCo 30.1 nDCG@10"
+        doc: "2112.09118"
+        asset: "2112.09118:tab6"
+        quote: "MoCo 26.2 13.1 13.7 33.0 69.5 20.0 11.9 57.6 30.1 In-batch negatives 24.2 21.6 13.0 33.7 74.9 17.9 13.6 56.1 31.9"
+      - point: "CLMB augments contig features with Gaussian noise, random mask and random shift"
+        doc: "2111.09656"
+        quote: "We design three augmentation approaches for three noise cases"
+      - point: "CLMB random mask masks each feature dimension with probability 0.01"
+        doc: "2111.09656"
+        quote: "Each dimension of the feature data might be masked with 0.01 probability."
+      - point: "CLMB recovers the most near-complete genomes"
+        doc: "2111.09656"
+        quote: "recovering the most near-complete genomes on almost all the benchmarking datasets"
+      - point: "SCEPTR makes views by dropout noise and censoring residues or whole chains (autocontrastive)"
+        doc: "2406.06397"
+        quote: "We generate different \"views\" of a TCR by dropout noise as is standard in NLP"
+      - point: "SCEPTR pre-trained on close to a million paired TCRs"
+        doc: "2406.06397"
+        quote: "we used data on close to a million unique paired TCRs"
+      - point: "ablations show autocontrastive learning is the main factor in SCEPTR's performance"
+        doc: "2406.06397"
+        quote: "autocontrastive learning is the main factor enabling SCEPTR to close the gap between PLMs and alignment-based methods"
+    reference_answer: >-
+      Contriever builds positive pairs by independent cropping, sampling two spans of the same document, and compares two
+      ways of getting negatives: in-batch negatives average 31.9 nDCG@10 on its BEIR subset against 30.1 for MoCo. CLMB
+      treats augmentation as modelling sequencing noise and creates two augmented views of each contig's feature vector
+      with Gaussian noise, random masking (each dimension masked with probability 0.01) and random shifts. With this it
+      recovers the most near-complete genomes on almost all benchmark datasets. SCEPTR uses autocontrastive learning: it
+      creates two views of a TCR with dropout noise plus random censoring of residues or whole chains, and pre-trains on
+      close to a million paired TCRs. Its ablations indicate that autocontrastive learning is the main reason it closes
+      the gap to alignment-based methods.
+
+  - id: X19
+    category: cross_domain
+    domains: [ml, meteorology, metagenomics]
+    question: >-
+      ViT turns an image into a sequence of patch tokens for a Transformer. How do ClimaX (weather and climate) and
+      METAGENE-1 (metagenomic sequences) adapt the tokenization and the Transformer to their data?
+    gold_papers: ["2010.11929", "2301.10343", "2501.02045"]
+    min_sections: 6
+    points:
+      - point: "ViT reshapes the image into a sequence of flattened 2D patches; the number of patches is the sequence length"
+        doc: "2010.11929"
+        quote: "we reshape the image"
+      - point: "ClimaX variable tokenization: each variable is tokenized separately because datasets have different variables (CMIP6)"
+        doc: "2301.10343"
+        quote: "we propose variable tokenization, a novel tokenization scheme that tokenizes each variable in the input separately"
+      - point: "ClimaX variable aggregation because sequence length grows with the number of variables (up to 48)"
+        doc: "2301.10343"
+        quote: "which increases linearly with the number of variables"
+      - point: "ClimaX extends a standard ViT with 8 attention layers and embedding size 1024"
+        doc: "2301.10343"
+        quote: "we report results with 8 attention layers, an embedding size of 1024"
+      - point: "METAGENE-1 uses byte-pair encoding (BPE) instead of fixed-length k-mer tokenization"
+        doc: "2501.02045"
+        quote: "Unlike fixed-length k-mer tokenization, it allows for flexible token sizes"
+      - point: "METAGENE-1 is a decoder-only transformer of about 7 billion parameters (GPT/Llama style)"
+        doc: "2501.02045"
+        quote: "These configurations result in a model with approximately 7 billion parameters in total."
+      - point: "METAGENE-1 is pretrained on over 1.5 trillion base pairs from wastewater"
+        doc: "2501.02045"
+        quote: "DNA and RNA sequences totaling over 1.5 trillion base pairs"
+    reference_answer: >-
+      ViT reshapes an image into a sequence of flattened 2D patches, so the number of patches becomes the Transformer's
+      input length. ClimaX notes that this works for RGB images but not for climate data, where datasets such as those of
+      CMIP6 have different variables. It therefore tokenizes each variable separately. Because that makes the sequence
+      grow linearly with the number of variables (up to 48), it aggregates the variables at each position with
+      cross-attention before a standard ViT with 8 attention layers and embedding size 1024. METAGENE-1 tokenizes
+      nucleic acid reads with byte-pair encoding, which, unlike fixed-length k-mers, gives flexible token sizes and
+      handles novel sequences. It is a decoder-only, GPT/Llama-style transformer of about 7 billion parameters,
+      pretrained on over 1.5 trillion base pairs of wastewater sequencing data.
+
+  - id: X20
+    category: citation_chain
+    domains: [metagenomics]
+    question: >-
+      DeepVirFinder builds on VirFinder. What method did VirFinder use and how well did it perform in its own paper, and
+      by how much does DeepVirFinder report improving on it for short sequences?
+    gold_papers: ["1806.07810", "PMC5501583"]
+    cites: [["1806.07810", "PMC5501583"]]
+    min_sections: 5
+    points:
+      - point: "VirFinder uses k-mer frequency features with a lasso-regularised logistic regression"
+        doc: "PMC5501583"
+        quote: "A logistic regression model with lasso regularization was chosen for its good interpretability and flexibility."
+      - point: "VirFinder trained on genomes sequenced before 1 January 2014 and tested on later ones"
+        doc: "PMC5501583"
+        quote: "sequenced before 1 January 2014 and then tested on contigs subsampled from genomes sequenced after 1 January 2014"
+      - point: "VirFinder AUROC 0.90-0.93 for assembled contigs over 500 bp"
+        doc: "PMC5501583"
+        quote: "The AUROC scores using p values were 0.90–0.93 for contig >500 bp"
+      - point: "VirFinder-based model separated cirrhosis patients with AUROC 0.87 vs 0.77 for VirSorter"
+        doc: "PMC5501583"
+        quote: "Model results using VirFinder binned contigs had a larger AUROC score, 0.87, than those for VirSorter bins, 0.77."
+      - point: "DeepVirFinder uses a convolutional neural network (convolutional, pooling, fully connected, dropout layers)"
+        doc: "1806.07810"
+        quote: "The model consists of a convolutional layer, a pooling layer, a fully connected layer, and several dropout layers"
+      - point: "DeepVirFinder AUROC 0.9494 vs VirFinder 0.9163 at 500 bp"
+        doc: "1806.07810"
+        quote: "DeepVirFinder had AUROC of 0.8766, 0.9272, and 0.9494 for 150, 300, and 500 bp sequences, while the corresponding AUROC scores for VirFinder were 0.8101, 0.8771, and 0.9163"
+      - point: "optimal k-mer length 8 in VirFinder; DeepVirFinder motif length 10"
+        doc: "1806.07810"
+        quote: "Note that the optimal k-mer length is 8 in VirFinder"
+    reference_answer: >-
+      VirFinder extracts k-mer frequency features from a contig and scores it with a logistic regression model with lasso
+      regularization. It was trained on genomes sequenced before 1 January 2014 and tested on genomes sequenced after that
+      date. On assembled contigs it reached AUROC 0.90-0.93 for contigs over 500 bp, and a model built on
+      VirFinder-binned contigs separated liver cirrhosis patients with AUROC 0.87 against 0.77 for VirSorter bins.
+      DeepVirFinder replaces the k-mer model with a convolutional neural network and finds a motif length of 10 best,
+      close to VirFinder's optimal k-mer length of 8. It reports the largest gains for short sequences: AUROC 0.8766,
+      0.9272 and 0.9494 for 150, 300 and 500 bp against 0.8101, 0.8771 and 0.9163 for VirFinder.
+
+  - id: X21
+    category: citation_chain
+    domains: [meteorology]
+    question: >-
+      FuXi follows GraphCast's training approach and compares against it. What does FuXi say about GraphCast, and what
+      did the GraphCast paper itself report on the same points?
+    gold_papers: ["2306.12873", "2212.12794"]
+    cites: [["2306.12873", "2212.12794"]]
+    min_sections: 5
+    points:
+      - point: "FuXi says GraphCast outperforms HRES in 90% of 2760 variable and lead time combinations"
+        doc: "2306.12873"
+        quote: "outperforms HRES in 90% of the 2760 variable and lead time combinations"
+      - point: "GraphCast itself reports outperforming on 90% of 1380 verification targets"
+        doc: "2212.12794"
+        quote: "outperforms the most accurate operational deterministic systems on 90% of 1380 verification targets"
+      - point: "FuXi fine-tunes with a curriculum raising autoregressive steps from 2 to 12, following GraphCast"
+        doc: "2306.12873"
+        quote: "increase the number of autoregressive steps from 2 to 12, following the fine-tuning approach of the GraphCast model"
+      - point: "GraphCast increased autoregressive steps from 1 to 12 (six hours to three days) during training"
+        doc: "2212.12794"
+        quote: "The value of N was increased incrementally from 1 to 12 (i.e., six hours to three days) over the course of training."
+      - point: "FuXi pre-trains on one step then fine-tunes, similar to GraphCast"
+        doc: "2306.12873"
+        quote: "The training procedure involves two steps: pre-training and fine-tuning, similar to the approach used for training GraphCast"
+      - point: "GraphCast is a graph neural network on a multi-mesh from an icosahedron refined 6 times"
+        doc: "2212.12794"
+        quote: "Our multi-mesh is constructed by first dividing a regular icosahedron (12 nodes and 20 faces) iteratively 6 times"
+      - point: "FuXi compares ACC and RMSE with ECMWF HRES and GraphCast"
+        doc: "2306.12873"
+        quote: "the globally-averaged latitude-weighted ACC and RMSE of FuXi, ECMWF HRES, and GraphCast"
+    reference_answer: >-
+      FuXi describes GraphCast as an autoregressive graph neural network that outperforms ECMWF HRES in 90% of 2760
+      variable and lead-time combinations; the GraphCast paper itself reports beating the best operational deterministic
+      systems on 90% of 1380 verification targets, so the denominators differ. FuXi copies GraphCast's two-stage training,
+      one-step pre-training followed by fine-tuning with a curriculum that raises the autoregressive steps from 2 to 12.
+      GraphCast's own curriculum raised them from 1 to 12, six hours to three days. GraphCast's architecture is a GNN on a
+      multi-mesh built by refining an icosahedron six times. FuXi then compares its latitude-weighted ACC and RMSE with
+      ECMWF HRES and GraphCast.

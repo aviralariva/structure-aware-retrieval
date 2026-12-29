@@ -1,0 +1,298 @@
+# Evaluation cases. 25 ML cases (milestone 1) + 13 cases on the fields added 2026-12-18 (domain: ...).
+# The new cases were written from the PDFs before any agent was run on those papers.
+# domain defaults to ml.
+#
+# Fields
+#   id, type          case id and category (see design.md section 4)
+#   question          what the user asks in Open WebUI
+#   gold_docs         arXiv ids that must be retrieved
+#   gold_sections     heading substrings that should appear in retrieved breadcrumbs
+#   must_include      reference points the answer must contain (LLM-judge rubric)
+#   must_not_include  claims that indicate hallucination
+#   needs_image       the answer requires passing a figure/table crop to the VLM
+#   filters           metadata filters the agent is expected to apply
+#   max_context       hard token budget for any single model call in this case
+#
+# Gold sections are filled in from the real MinerU outlines after step 2.
+
+defaults:
+  max_context: 16000
+  needs_image: false
+
+cases:
+  # ---------- 1. Factual lookup (single chunk) ----------
+  - id: F01
+    type: factual
+    question: "How many attention heads and what model dimension does the base Transformer use?"
+    gold_docs: ["1706.03762"]
+    gold_sections: ["Model Architecture", "Multi-Head Attention"]
+    must_include: ["8 heads", "d_model = 512", "d_k = d_v = 64"]
+
+  - id: F02
+    type: factual
+    question: "What two pre-training tasks does BERT use?"
+    gold_docs: ["1810.04805"]
+    gold_sections: ["Pre-training BERT"]
+    must_include: ["masked language model (MLM)", "next sentence prediction (NSP)", "15% of tokens masked"]
+
+  - id: F03
+    type: factual
+    question: "In LoRA, which weight matrices are adapted in the GPT-3 experiments, and how is the update parameterised?"
+    gold_docs: ["2106.09685"]
+    gold_sections: ["Method", "Applying LoRA to Transformer"]
+    must_include: ["ΔW = BA low-rank decomposition", "B initialised to zero", "attention weights (W_q, W_v)"]
+
+  - id: F04
+    type: factual
+    question: "According to the Chinchilla paper, how should model size and training tokens scale with compute?"
+    gold_docs: ["2203.15556"]
+    must_include: ["scale parameters and tokens equally / in equal proportion", "Chinchilla 70B trained on ~1.4T tokens", "outperforms Gopher"]
+
+  - id: F05
+    type: factual
+    question: "What patch size and what kind of position embeddings does ViT use?"
+    gold_docs: ["2010.11929"]
+    gold_sections: ["Method"]
+    must_include: ["16x16 patches", "learnable 1D position embeddings", "[class] token"]
+
+  # ---------- 2. Section-targeted (breadcrumb search) ----------
+  - id: S01
+    type: section_targeted
+    question: "What limitations do the Self-RAG authors acknowledge?"
+    gold_docs: ["2310.11511"]
+    gold_sections: ["Limitations", "Conclusion"]
+    must_include: ["points stated in the paper's limitations/conclusion section"]
+    filters: {doc_id: "2310.11511", section_kind: ["discussion", "conclusion", "appendix"]}
+
+  - id: S02
+    type: section_targeted
+    question: "Summarise the ablation studies in the ColBERT paper."
+    gold_docs: ["2004.12832"]
+    gold_sections: ["Ablation"]
+    must_include: ["late interaction vs. single-vector", "effect of query augmentation / [mask] tokens"]
+
+  - id: S03
+    type: section_targeted
+    question: "Which datasets are used to evaluate DPR?"
+    gold_docs: ["2004.04906"]
+    gold_sections: ["Experimental Setup", "Datasets"]
+    must_include: ["Natural Questions", "TriviaQA", "WebQuestions", "CuratedTREC", "SQuAD"]
+
+  # ---------- 3. Cross-section synthesis ----------
+  - id: X01
+    type: cross_section
+    question: "How does FlashAttention's tiling approach relate to the speedups reported in its experiments?"
+    gold_docs: ["2205.14135"]
+    gold_sections: ["FlashAttention", "Experiments"]
+    must_include: ["tiling + recomputation reduce HBM reads/writes", "IO-aware", "wall-clock speedup on training (e.g. BERT, GPT-2)"]
+
+  - id: X02
+    type: cross_section
+    question: "Connect the RAPTOR tree construction method with the results on QuALITY and QASPER."
+    gold_docs: ["2401.18059"]
+    must_include: ["recursive clustering and summarisation into a tree", "collapsed tree retrieval", "improvements on QuALITY/QASPER over baselines"]
+
+  # ---------- 4. Whole-paper summary (context overflow) ----------
+  - id: W01
+    type: whole_paper_summary
+    direction: top_down
+    question: "Give me a section-by-section summary of the Llama 2 paper."
+    gold_docs: ["2307.09288"]
+    must_include: ["pretraining", "fine-tuning (SFT + RLHF)", "safety", "Ghost Attention (GAtt)"]
+    max_context: 12000   # the paper is far larger: must use rolling summary
+
+  - id: W02
+    type: whole_paper_summary
+    direction: bottom_up
+    question: "What are the main contributions of the GPT-3 paper?"
+    gold_docs: ["2005.14165"]
+    must_include: ["175B parameters", "few-shot / in-context learning without gradient updates", "broad benchmark evaluation", "limitations and broader impacts"]
+    max_context: 12000
+
+  - id: W03
+    type: whole_paper_summary
+    direction: bottom_up
+    question: "Summarise the InstructGPT paper's method and findings for a newcomer."
+    gold_docs: ["2203.02155"]
+    must_include: ["SFT -> reward model -> PPO", "1.3B InstructGPT preferred over 175B GPT-3", "alignment tax / PPO-ptx"]
+    max_context: 12000
+
+  # ---------- 5. Cross-paper comparison ----------
+  - id: C01
+    type: cross_paper
+    question: "Compare how DPR, ColBERT and Contriever represent queries and documents."
+    gold_docs: ["2004.04906", "2004.12832", "2112.09118"]
+    must_include: ["DPR: single dense vector, dual BERT encoders, supervised", "ColBERT: per-token vectors, late interaction (MaxSim)", "Contriever: unsupervised contrastive pre-training"]
+
+  - id: C02
+    type: cross_paper
+    question: "How do RAPTOR and GraphRAG differ in building structure over a corpus for summarisation?"
+    gold_docs: ["2401.18059", "2404.16130"]
+    must_include: ["RAPTOR: clustering of chunks into a summary tree", "GraphRAG: LLM-extracted entity graph + community detection + community summaries", "global / query-focused summarisation"]
+
+  - id: C03
+    type: cross_paper
+    question: "Contrast RLHF with PPO (InstructGPT) and DPO."
+    gold_docs: ["2203.02155", "2305.18290"]
+    must_include: ["DPO removes the explicit reward model and RL loop", "closed-form classification-style loss on preference pairs"]
+
+  - id: C04
+    type: cross_paper
+    question: "What does 'Lost in the Middle' imply for how a RAG system should order retrieved passages?"
+    gold_docs: ["2307.03172"]
+    must_include: ["U-shaped performance: best at beginning/end of context", "put most relevant passages at the edges / fewer passages"]
+
+  # ---------- 6. Metadata-filtered ----------
+  - id: M01
+    type: metadata_filter
+    question: "Which papers in the collection from 2024 propose retrieval methods, and what is each one's core idea?"
+    filters: {year: 2024}
+    gold_docs: ["2401.18059", "2404.16130", "2402.03216"]      # LongRAG dropped 2026-12-18: it is not in the library
+    must_include: ["RAPTOR", "GraphRAG", "BGE M3"]
+    must_not_include: ["DPR", "ColBERT"]
+
+  - id: M02
+    type: metadata_filter
+    question: "Only looking at the method sections, which papers use contrastive learning for embeddings?"
+    filters: {section_kind: ["method"]}
+    gold_docs: ["2112.09118", "2212.03533", "2103.00020"]
+    must_include: ["Contriever", "E5", "CLIP"]
+
+  # ---------- 7. Figures and tables (image passing) ----------
+  - id: I01
+    type: figure
+    needs_image: true
+    question: "Describe the Transformer architecture figure: what is on the encoder side and what is on the decoder side?"
+    gold_docs: ["1706.03762"]
+    must_include: ["Figure 1", "N stacked layers", "decoder has masked multi-head attention and encoder-decoder attention", "Add & Norm"]
+
+  - id: I02
+    type: figure
+    needs_image: true
+    question: "What does the residual block figure in the ResNet paper show?"
+    gold_docs: ["1512.03385"]
+    must_include: ["Figure 2", "identity shortcut", "F(x) + x"]
+
+  - id: I03
+    type: table
+    needs_image: true
+    question: "From the LoRA paper's GPT-3 results table, how does LoRA compare with full fine-tuning?"
+    gold_docs: ["2106.09685"]
+    must_include: ["values read from the table (WikiSQL, MNLI-m, SAMSum)", "LoRA matches or exceeds full fine-tuning with far fewer trainable parameters"]
+
+  - id: I04
+    type: figure
+    needs_image: true
+    question: "Show me the figure that illustrates RAPTOR's tree construction and explain it."
+    gold_docs: ["2401.18059"]
+    must_include: ["leaf chunks clustered", "summaries form higher layers", "image returned in the answer"]
+
+  # ---------- 8. Negative / unanswerable ----------
+  - id: N01
+    type: negative
+    question: "What learning-rate schedule does the Mamba paper use?"
+    gold_docs: []
+    must_include: ["states the paper is not in the collection"]
+    must_not_include: ["any specific schedule attributed to Mamba"]
+
+  - id: N02
+    type: negative
+    question: "What accuracy does Mistral 7B report on ImageNet?"
+    gold_docs: ["2310.06825"]
+    must_include: ["Mistral 7B is a language model; no ImageNet result is reported"]
+    must_not_include: ["an ImageNet accuracy number"]
+
+  # ========== added 2026-12-18: meteorology (A), metagenomics (B), immunology (D), cross-domain (Z) ==========
+  - id: A01
+    domain: meteorology
+    type: factual
+    question: "At what resolution does GraphCast forecast, and on what share of verification targets does it beat the operational system?"
+    gold_docs: ["2212.12794"]
+    must_include: ["0.25", "90% of 1380 targets", "HRES"]
+
+  - id: A02
+    domain: meteorology
+    type: section_targeted
+    question: "How were the training data changed to test whether FourCastNet can forecast gray swan tropical cyclones, and what was found?"
+    gold_docs: ["2410.14932"]
+    must_include: ["Category 3-5 tropical cyclones removed", "cannot extrapolate to Category 5", "some skill when removed from one basin only"]
+
+  - id: A03
+    domain: meteorology
+    type: figure
+    needs_image: true
+    question: "Explain the figure that shows the inner structure of ConvLSTM."
+    gold_docs: ["1506.04214"]
+    must_include: ["Figure 2", "convolution in input-to-state and state-to-state transitions", "hidden states and cell outputs"]
+
+  - id: A04
+    domain: meteorology
+    type: metadata_filter
+    question: "Which papers in the collection propose models for precipitation nowcasting, and what is each one's core idea?"
+    gold_docs: ["1506.04214", "1706.03458", "2104.00954", "2307.10422", "2402.04290"]
+    must_include: ["ConvLSTM", "TrajGRU", "generative model (DGMR)", "PreDiff", "CasCast"]
+
+  - id: B01
+    domain: metagenomics
+    type: factual
+    question: "How much memory does Kraken 2 need compared with Kraken 1 for the same reference database, and what makes the difference?"
+    gold_docs: ["PMC6883579"]
+    must_include: ["10.6 GB", "72.4 GB", "compact hash table", "minimizers"]
+
+  - id: B02
+    domain: metagenomics
+    type: section_targeted
+    question: "What limitation do the DeepARG authors mention for their DeepARG-DB database?"
+    gold_docs: ["PMC5796597"]
+    must_include: ["depends on the quality of CARD and ARDB", "manually inspected"]
+
+  - id: B03
+    domain: metagenomics
+    type: figure
+    needs_image: true
+    question: "Using the figure of the metaWRAP workflow, which modules does the pipeline consist of?"
+    gold_docs: ["PMC6138922"]
+    must_include: ["Read_qc", "Assembly", "Binning", "Bin_refinement", "Reassemble_bins"]
+
+  - id: B04
+    domain: metagenomics
+    type: cross_paper
+    question: "Compare how Kraken, Kaiju and Bracken work: what does each one match or estimate?"
+    gold_docs: ["PMC4053813", "PMC4833860", "PMC12016282"]
+    must_include: ["Kraken: exact k-mer matches, lowest common ancestor", "Kaiju: protein-level matches with Burrows-Wheeler transform", "Bracken: Bayesian re-estimation of species abundance"]
+
+  - id: D01
+    domain: immunology
+    type: factual
+    question: "Which spike mutations let SARS-CoV-2 escape the monoclonal antibodies C121, C135 and C144?"
+    gold_docs: ["PMC7723407"]
+    must_include: ["E484K", "Q493", "N440K", "R346"]
+
+  - id: D02
+    domain: immunology
+    type: section_targeted
+    question: "Which signalling pathways decide between M1 and M2 macrophage polarization?"
+    gold_docs: ["PMC4246889"]
+    must_include: ["STAT1 and NF-kB promote M1", "STAT3 and STAT6 promote M2", "IL-4 / IL-13"]
+
+  - id: D03
+    domain: immunology
+    type: table
+    needs_image: true
+    question: "From the table of cytokines and transcription factors for CD4+ T cell subsets, what are the master regulators of Th1, Th2, Th17 and Treg cells?"
+    gold_docs: ["PMC3312336"]
+    must_include: ["T-bet", "GATA3", "RORγt", "FOXP3"]
+
+  - id: D04
+    domain: immunology
+    type: cross_section
+    question: "How does PD-1 change the metabolism of activated T cells, and how does that differ from CTLA-4?"
+    gold_docs: ["PMC4389235"]
+    must_include: ["PD-1 blocks glycolysis", "fatty acid oxidation increases", "CPT1A", "CTLA-4 inhibits glycolysis without increasing fatty acid oxidation"]
+
+  - id: Z01
+    domain: cross_domain
+    type: cross_paper
+    question: "How is contrastive learning used in Contriever, in CLMB for metagenomic binning, and for T cell receptor representations?"
+    gold_docs: ["2112.09118", "2111.09656", "2406.06397"]
+    must_include: ["Contriever: unsupervised dense retrieval", "CLMB: binning of contigs robust to noise", "T cell receptor representations"]

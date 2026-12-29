@@ -1,0 +1,2559 @@
+# Long tool-chain questions (Z01-Z12, and the longer L01-L04): each needs several dependent hops (step n+1 needs step n's result).
+# Built from scratchpad spec; points carry role (step|final) and weight; gold_chain lists every hop with its quote.
+# shortcut_check: quick-mode first search (question text, k=128) and quick evidence (10k tokens, 4k per paper).
+defaults:
+  max_context: 16000
+  needs_image: false
+cases:
+- id: Z01
+  type: complex
+  chain: true
+  category: T1 bridge (weather -> language model)
+  domains:
+  - weather
+  - llm
+  question: ECMWF's data-driven forecasting system lists several earlier works for the attention used in its processor; one
+    of them is a 2023 open-weight language model of about 7 billion parameters. Name that language model, and from its architecture
+    table give its context length, its number of query heads and its number of key-value heads.
+  gold_docs:
+  - '2406.01465'
+  - '2310.06825'
+  cites: []
+  gold_sections:
+  - doc_id: '2406.01465'
+    section_id: s2
+    title: Model
+  - doc_id: '2310.06825'
+    section_id: s1
+    title: Introduction
+  - doc_id: '2310.06825'
+    section_id: s2
+    title: Architectural details
+  min_sections: 3
+  must_include:
+  - the ECMWF system (AIFS) uses shifted window attention in its processor, citing Jiang et al. 2023 among others
+  - the language model is Mistral 7B
+  - Mistral 7B context length 8192, 32 query heads, 8 key-value heads / context_len 8192, n_heads 32, n_kv_heads 8
+  must_not_include:
+  - Llama 2
+  evidence:
+  - point: the ECMWF system (AIFS) uses shifted window attention in its processor, citing Jiang et al. 2023 among others
+    role: step
+    weight: 1
+    doc_id: '2406.01465'
+    quote: '[2020], Dao [2023], Jiang et al. [2023]) and GELU activation function (Hendrycks and Gimpel [2023]).'
+    chunk_ids: &id001
+    - 2406.01465#s2#1
+    section_ids: &id002
+    - s2
+    section_titles: &id003
+    - Model
+  - point: the language model is Mistral 7B
+    role: step
+    weight: 1
+    doc_id: '2310.06825'
+    quote: Mistral 7B leverages grouped-query attention (GQA) [1], and sliding window attention (SWA) [6, 3].
+    chunk_ids: &id004
+    - 2310.06825#s1#0
+    section_ids: &id005
+    - s1
+    section_titles: &id006
+    - Introduction
+  - point: Mistral 7B context length 8192, 32 query heads, 8 key-value heads / context_len 8192, n_heads 32, n_kv_heads 8
+    role: final
+    weight: 3
+    doc_id: '2310.06825'
+    quote: 'Table 1: context_len 8192; n_heads 32; n_kv_heads 8; window_size 4096; n_layers 32'
+    chunk_ids: &id007 []
+    section_ids: &id009
+    - s2
+    section_titles: &id010
+    - Architectural details
+    asset_ids: &id008
+    - 2310.06825:tab1
+  reference_answer: The 2023 7B model cited by AIFS (Jiang et al. 2023) is Mistral 7B. Its architecture table gives a context
+    length of 8192 tokens, 32 attention (query) heads and 8 key-value heads (grouped-query attention); its sliding window
+    is 4096, which is not the context length.
+  needs_image: false
+  min_rounds: 3
+  points_step: 2
+  points_final: 3
+  forbidden:
+  - giving the 4096 window as the context length
+  - naming Llama 2 or FlashAttention as the cited language model
+  gold_chain:
+  - step: 1
+    tool: search
+    input: ECMWF data-driven forecasting system processor attention
+    yields: AIFS processor = pre-norm transformer with shifted window attention, citing Child 2019, Beltagy 2020, Dao 2023,
+      Jiang 2023
+    doc_id: '2406.01465'
+    chunk_ids: *id001
+    section_ids: *id002
+    section_titles: *id003
+    quote: '[2020], Dao [2023], Jiang et al. [2023]) and GELU activation function (Hendrycks and Gimpel [2023]).'
+  - step: 2
+    tool: neighbors (cites) / search
+    input: Jiang et al. 2023
+    yields: Jiang 2023 = Mistral 7B, the only 2023 ~7B LM among the cited works (Dao 2023 is FlashAttention-2)
+    doc_id: '2310.06825'
+    chunk_ids: *id004
+    section_ids: *id005
+    section_titles: *id006
+    quote: Mistral 7B leverages grouped-query attention (GQA) [1], and sliding window attention (SWA) [6, 3].
+  - step: 3
+    tool: read (scope 2310.06825)
+    input: architecture table
+    yields: 'Table 1: context_len 8192, n_heads 32, n_kv_heads 8 (window_size 4096)'
+    doc_id: '2310.06825'
+    chunk_ids: *id007
+    asset_ids: *id008
+    section_ids: *id009
+    section_titles: *id010
+    image_path: images/page_1_table_12.jpg
+    quote: 'Table 1: context_len 8192; n_heads 32; n_kv_heads 8; window_size 4096; n_layers 32'
+  shortcut_check:
+    hits: 76
+    quick_items: 22
+    quick_tokens: 9972
+    steps:
+    - step: AIFS cites Jiang 2023
+      needle: Jiang et al. [2023]) and GELU
+      hit_rank: 23
+      in_quick: false
+    - step: Mistral Table 1 n_kv_heads (final)
+      needle: n_kv_heads 8
+      hit_rank: 18
+      in_quick: false
+    - step: Mistral Table 1 context_len (final)
+      needle: context_len 8192
+      hit_rank: 18
+      in_quick: false
+- id: Z02
+  type: complex
+  chain: true
+  category: T7 calculation over hops (with a bridge)
+  domains:
+  - weather
+  question: GraphCast compares itself with what it calls the top competing machine-learning weather model. That competitor
+    avoids running one short-step model many times by training several models and combining them at test time. What are the
+    steps of those models, and following the competitor's own rule for choosing them, how many model calls would a 130-hour
+    forecast need, and which ones?
+  gold_docs:
+  - '2212.12794'
+  - '2211.02556'
+  cites: []
+  gold_sections:
+  - doc_id: '2212.12794'
+    section_id: s_u4
+    title: Forecast verification results
+  - doc_id: '2211.02556'
+    section_id: s3.4
+    title: Hierarchical Temporal Aggregation
+  min_sections: 2
+  must_include:
+  - the competitor is Pangu-Weather
+  - Pangu-Weather trains four models with 1-, 3-, 6- and 24-hour steps, chosen greedily to minimise iterations
+  - 'a 130-hour forecast needs 8 calls: five 24-hour, one 6-hour, one 3-hour and one 1-hour / 8 model calls (5x24 h + 6 h
+    + 3 h + 1 h)'
+  must_not_include: []
+  evidence:
+  - point: the competitor is Pangu-Weather
+    role: step
+    weight: 1
+    doc_id: '2212.12794'
+    quote: We also compared GraphCast's performance to the top competing ML-based weather model, Pangu-Weather [4], and found
+      GraphCast outperformed it on $99.2\%$ of the 252 targets they presented (see Supplements Section 6 for details).
+    chunk_ids: &id011
+    - 2212.12794#s_u4#2
+    section_ids: &id012
+    - s_u4
+    section_titles: &id013
+    - Forecast verification results
+  - point: Pangu-Weather trains four models with 1-, 3-, 6- and 24-hour steps, chosen greedily to minimise iterations
+    role: step
+    weight: 2
+    doc_id: '2211.02556'
+    quote: We train four individual models for 1-hour, 3-hour, 6-hour, and 24-hour prediction, respectively.
+    chunk_ids: &id014
+    - 2211.02556#s3.4#0
+    section_ids: &id015
+    - s3.4
+    section_titles: &id016
+    - Hierarchical Temporal Aggregation
+  - point: 'a 130-hour forecast needs 8 calls: five 24-hour, one 6-hour, one 3-hour and one 1-hour / 8 model calls (5x24 h
+      + 6 h + 3 h + 1 h)'
+    role: final
+    weight: 3
+    doc_id: '2211.02556'
+    quote: At the testing stage, given a forecast goal, we use the greedy algorithm to guarantee the minimal number of iterations.
+    chunk_ids: &id017
+    - 2211.02556#s3.4#0
+    section_ids: &id018
+    - s3.4
+    section_titles: &id019
+    - Hierarchical Temporal Aggregation
+    manual_check: true
+  reference_answer: 'The competitor is Pangu-Weather, which trains four models with 1-, 3-, 6- and 24-hour lead times and
+    picks them greedily to minimise the number of iterations (e.g. 7 days = seven 24-hour calls; 23 h = three 6-hour, one
+    3-hour, two 1-hour). A 130-hour forecast therefore takes 8 calls: five 24-hour calls (120 h), one 6-hour (126 h), one
+    3-hour (129 h) and one 1-hour call (130 h).'
+  needs_image: false
+  min_rounds: 2
+  points_step: 3
+  points_final: 3
+  forbidden:
+  - 22 calls of the 6-hour model (FourCastNet-style)
+  - any count other than 8
+  gold_chain:
+  - step: 1
+    tool: search
+    input: GraphCast top competing ML weather model
+    yields: 'GraphCast: ''the top competing ML-based weather model, Pangu-Weather'''
+    doc_id: '2212.12794'
+    chunk_ids: *id011
+    section_ids: *id012
+    section_titles: *id013
+    quote: We also compared GraphCast's performance to the top competing ML-based weather model, Pangu-Weather [4], and found
+      GraphCast outperformed it on $99.2\%$ of the 252 targets they presented (see Supplements Section 6 for details).
+  - step: 2
+    tool: search (scope 2211.02556)
+    input: hierarchical temporal aggregation lead times
+    yields: four models for 1-, 3-, 6- and 24-hour prediction; greedy choice minimising the number of iterations
+    doc_id: '2211.02556'
+    chunk_ids: *id014
+    section_ids: *id015
+    section_titles: *id016
+    quote: We train four individual models for 1-hour, 3-hour, 6-hour, and 24-hour prediction, respectively.
+  - step: 3
+    tool: (arithmetic, no tool)
+    input: 130 h greedily
+    yields: 130 = 5x24 + 1x6 + 1x3 + 1x1
+    doc_id: '2211.02556'
+    chunk_ids: *id017
+    section_ids: *id018
+    section_titles: *id019
+    quote: At the testing stage, given a forecast goal, we use the greedy algorithm to guarantee the minimal number of iterations.
+  shortcut_check:
+    hits: 50
+    quick_items: 29
+    quick_tokens: 9664
+    steps:
+    - step: GraphCast names Pangu top competitor
+      needle: top competing ML-based weather model, Pangu-Weather
+      hit_rank: null
+      in_quick: false
+    - step: Pangu four models (final input)
+      needle: We train four individual models for 1-hour, 3-hour, 6-hour, and 24-hour prediction
+      hit_rank: null
+      in_quick: false
+    - step: Pangu greedy rule (final input)
+      needle: we use the greedy algorithm to guarantee the minimal number of iterations
+      hit_rank: null
+      in_quick: false
+- id: Z03
+  type: complex
+  chain: true
+  category: T3 table max -> pivot + T4 figure-only values
+  domains:
+  - metagenomics
+  question: A 7B metagenomic foundation model trained on wastewater sequencing was evaluated on a pathogen-detection benchmark
+    whose pathogen reads were labelled partly by an existing k-mer classifier. (a) On which sub-task did the foundation model
+    get its highest MCC, what was that MCC, and which baseline did best on that sub-task? (b) Name the classifier, and give
+    the default k-mer length k and minimizer length l of that classifier and of its predecessor version.
+  gold_docs:
+  - '2501.02045'
+  - PMC6883579
+  cites: []
+  gold_sections:
+  - doc_id: '2501.02045'
+    section_id: s5.2
+    title: Pathogen Detection Benchmark
+  - doc_id: PMC6883579
+    section_id: s_abstract
+    title: Abstract
+  min_sections: 2
+  must_include:
+  - pathogen reads were defined with Kraken 2
+  - 'highest MCC on Pathogen-Detect-4: 95.10, best baseline there DNABERT-2 (89.77)'
+  - Kraken 2 defaults k=35, l=31; Kraken 1 k=31, l=15
+  must_not_include: []
+  evidence:
+  - point: pathogen reads were defined with Kraken 2
+    role: step
+    weight: 1
+    doc_id: '2501.02045'
+    quote: 'Pathogen reads are defined as a subset of sequencing reads meeting two criteria: (1) Kraken 2 (Wood et al., 2019)
+      identifies at least one hit on a k-mer associated with a human-infecting virus, and (2) the read aligns with a human-infecting
+      virus genome in GenBank .'
+    chunk_ids: &id020
+    - 2501.02045#s5.2#0
+    section_ids: &id021
+    - s5.2
+    section_titles: &id022
+    - Pathogen Detection Benchmark
+  - point: 'highest MCC on Pathogen-Detect-4: 95.10, best baseline there DNABERT-2 (89.77)'
+    role: final
+    weight: 2
+    doc_id: '2501.02045'
+    quote: 'Table 2: Pathogen-Detect-4: DNABERT-2 89.77, DNABERT-S 88.41, NT-2.5b-Multi 79.91, NT-2.5b-1000g 78.37, METAGENE-1
+      95.10'
+    chunk_ids: &id023 []
+    section_ids: &id025
+    - s5.2
+    section_titles: &id026
+    - Pathogen Detection Benchmark
+    asset_ids: &id024
+    - 2501.02045:tab2
+  - point: Kraken 2 defaults k=35, l=31; Kraken 1 k=31, l=15
+    role: final
+    weight: 2
+    doc_id: PMC6883579
+    quote: 'Figure 1: Fig. 1a (image): Kraken 2 k = 35, l = 31; Kraken 1 k = 31, l = 15'
+    chunk_ids: &id027 []
+    section_ids: &id029
+    - s_abstract
+    section_titles: &id030
+    - Abstract
+    asset_ids: &id028
+    - PMC6883579:fig1
+    manual_check: true
+  reference_answer: Pathogen reads in that benchmark were defined with Kraken 2 (plus alignment to a human-infecting virus
+    genome). (a) METAGENE-1's best sub-task is Pathogen-Detect-4 with MCC 95.10; the best baseline there is DNABERT-2 with
+    89.77. (b) Kraken 2's defaults are k = 35 and minimizer length l = 31, against k = 31 and l = 15 for Kraken 1 (Kraken
+    2 Fig. 1a; the Kraken 1 paper also states k = 31 and 15-bp minimizers).
+  needs_image: true
+  min_rounds: 2
+  points_step: 1
+  points_final: 4
+  forbidden:
+  - Kraken 2 k=31 (that is Kraken 1)
+  - Pathogen-Detect-3 (93.70) as the highest
+  gold_chain:
+  - step: 1
+    tool: search
+    input: metagenomic foundation model pathogen detection benchmark
+    yields: 'METAGENE-1 s5.2: pathogen reads = Kraken 2 hit on a human-infecting virus k-mer and alignment to GenBank'
+    doc_id: '2501.02045'
+    chunk_ids: *id020
+    section_ids: *id021
+    section_titles: *id022
+    quote: 'Pathogen reads are defined as a subset of sequencing reads meeting two criteria: (1) Kraken 2 (Wood et al., 2019)
+      identifies at least one hit on a k-mer associated with a human-infecting virus, and (2) the read aligns with a human-infecting
+      virus genome in GenBank .'
+  - step: 2
+    tool: read table (scope 2501.02045)
+    input: Table 2 Pathogen Detection
+    yields: 'Pathogen-Detect-4: METAGENE-1 95.10 (its highest); best baseline DNABERT-2 89.77'
+    doc_id: '2501.02045'
+    chunk_ids: *id023
+    asset_ids: *id024
+    section_ids: *id025
+    section_titles: *id026
+    image_path: images/page_8_table_6.jpg
+    quote: 'Table 2: Pathogen-Detect-4: DNABERT-2 89.77, DNABERT-S 88.41, NT-2.5b-Multi 79.91, NT-2.5b-1000g 78.37, METAGENE-1
+      95.10'
+  - step: 3
+    tool: search (scope PMC6883579) + figure image
+    input: Kraken 2 default k and minimizer length
+    yields: 'Fig. 1a (image only; caption says ''default values ... are shown in the figure''): Kraken 2 k=35, l=31; Kraken
+      1 k=31, l=15'
+    doc_id: PMC6883579
+    chunk_ids: *id027
+    asset_ids: *id028
+    section_ids: *id029
+    section_titles: *id030
+    image_path: images/page_1_image_2.jpg
+    quote: 'Figure 1: Fig. 1a (image): Kraken 2 k = 35, l = 31; Kraken 1 k = 31, l = 15'
+  shortcut_check:
+    hits: 55
+    quick_items: 28
+    quick_tokens: 9947
+    steps:
+    - step: 'METAGENE-1: Kraken 2 labels pathogen reads'
+      needle: Kraken 2 (Wood et al., 2019) identifies at least one hit
+      hit_rank: 1
+      in_quick: true
+    - step: METAGENE-1 Table 2 PD-4 95.10
+      needle: '95.10'
+      hit_rank: 5
+      in_quick: true
+    - step: Kraken 2 Fig 1 k/l values (image only; caption)
+      needle: The default values of k and
+      hit_rank: 10
+      in_quick: true
+- id: Z04
+  type: complex
+  chain: true
+  category: T2 citation / baseline hop (three papers)
+  domains:
+  - retrieval
+  question: The graph-based RAG paper for query-focused summarization cites a study of how language models use long contexts
+    when discussing context size. (a) In that study's open-domain QA case study, beyond how many retrieved documents do reader
+    gains become marginal, and by roughly how much did GPT-3.5-Turbo still improve? (b) Which retriever did that study use
+    and on which dataset was it fine-tuned? (c) In the retriever's own paper, what nDCG@10 does its fine-tuned model reach
+    on that same dataset in the BEIR table, and which first-stage retriever (no re-ranker) in that table scores highest there?
+  gold_docs:
+  - '2404.16130'
+  - '2307.03172'
+  - '2112.09118'
+  cites: []
+  gold_sections:
+  - doc_id: '2404.16130'
+    section_id: sC
+    title: Context Window Selection
+  - doc_id: '2307.03172'
+    section_id: s5
+    title: Is More Context Is Always Better? A Case Study With Open-Domain QA
+  - doc_id: '2307.03172'
+    section_id: s2.1
+    title: Experimental Setup
+  - doc_id: '2112.09118'
+    section_id: s4.3
+    title: Results
+  min_sections: 4
+  must_include:
+  - 'beyond 20 retrieved documents gains are marginal: about 1.5% for GPT-3.5-Turbo'
+  - the retriever is Contriever fine-tuned on MS MARCO
+  - fine-tuned Contriever nDCG@10 40.7 on MS MARCO; Splade v2 is highest at 43.3
+  must_not_include: []
+  evidence:
+  - point: 'beyond 20 retrieved documents gains are marginal: about 1.5% for GPT-3.5-Turbo'
+    role: step
+    weight: 2
+    doc_id: '2307.03172'
+    quote: Using more than 20 retrieved documents only marginally improves reader performance ( $\sim$ 1.5% for GPT-3.5-Turbo
+      and $\sim$ 1% for Claude-1.3), while significantly increasing the input context length (and thus latency and cost).
+    chunk_ids: &id031
+    - 2307.03172#s5#1
+    section_ids: &id032
+    - s5
+    section_titles: &id033
+    - Is More Context Is Always Better? A Case Study With Open-Domain QA
+  - point: the retriever is Contriever fine-tuned on MS MARCO
+    role: step
+    weight: 1
+    doc_id: '2307.03172'
+    quote: To collect k - 1 distractor documents that do not contain the answer, we use a retrieval system (Contriever, fine-tuned
+      on MS-MARCO; Izacard et al., 2021) to retrieve the k - 1 Wikipedia chunks that are most relevant to the query and do
+      not contain any of the NaturalQuestions-annotated answers.
+    chunk_ids: &id034
+    - 2307.03172#s2.1#0
+    section_ids: &id035
+    - s2.1
+    section_titles: &id036
+    - Experimental Setup
+  - point: fine-tuned Contriever nDCG@10 40.7 on MS MARCO; Splade v2 is highest at 43.3
+    role: final
+    weight: 2
+    doc_id: '2112.09118'
+    quote: 'Table 2: MS MARCO row: BM25 22.8, BM25+CE 41.3, DPR 17.7, ANCE 38.8, TAS-B 40.8, Gen-Q 40.8, ColBERT 40.1, Splade
+      v2 43.3, Ours 40.7, Ours+CE 47.0'
+    chunk_ids: &id037 []
+    section_ids: &id039
+    - s4.3
+    section_titles: &id040
+    - Results
+    asset_ids: &id038
+    - 2112.09118:tab2
+  reference_answer: '(a) In Lost in the Middle''s open-domain QA study, more than 20 retrieved documents only marginally help:
+    about 1.5% for GPT-3.5-Turbo (about 1% for Claude-1.3). (b) The retriever is Contriever fine-tuned on MS MARCO. (c) In
+    the Contriever paper''s BEIR table, the MS MARCO-fine-tuned Contriever scores nDCG@10 40.7 on MS MARCO; the best first-stage
+    retriever there is Splade v2 at 43.3 (TAS-B and Gen-Q are just above at 40.8; with a cross-encoder re-ranker Contriever
+    reaches 47.0).'
+  needs_image: false
+  min_rounds: 3
+  points_step: 3
+  points_final: 2
+  forbidden:
+  - Contriever 49.8 (that is NQ)
+  - Ours+CE 47.0 as the first-stage best
+  gold_chain:
+  - step: 1
+    tool: search
+    input: graph RAG query-focused summarization context window
+    yields: GraphRAG cites Liu et al. 2023 ('lost in the middle')
+    doc_id: '2404.16130'
+    chunk_ids:
+    - 2404.16130#sC#0
+    section_ids:
+    - sC
+    section_titles:
+    - Context Window Selection
+    quote: Given the potential for information to be “lost in the middle” of longer contexts (Kuratov et al., 2024; Liu et
+      al., 2023), we wanted to explore the effects of varying the context window size for our combinations of datasets, questions,
+      and metrics.
+  - step: 2
+    tool: neighbors (cites) / search
+    input: Liu et al. 2023 long contexts
+    yields: 'Lost in the Middle s5: >20 retrieved docs only marginally improve readers (~1.5% GPT-3.5-Turbo, ~1% Claude-1.3)'
+    doc_id: '2307.03172'
+    chunk_ids: *id031
+    section_ids: *id032
+    section_titles: *id033
+    quote: Using more than 20 retrieved documents only marginally improves reader performance ( $\sim$ 1.5% for GPT-3.5-Turbo
+      and $\sim$ 1% for Claude-1.3), while significantly increasing the input context length (and thus latency and cost).
+  - step: 3
+    tool: read (scope 2307.03172)
+    input: retrieval system
+    yields: Contriever fine-tuned on MS MARCO
+    doc_id: '2307.03172'
+    chunk_ids: *id034
+    section_ids: *id035
+    section_titles: *id036
+    quote: To collect k - 1 distractor documents that do not contain the answer, we use a retrieval system (Contriever, fine-tuned
+      on MS-MARCO; Izacard et al., 2021) to retrieve the k - 1 Wikipedia chunks that are most relevant to the query and do
+      not contain any of the NaturalQuestions-annotated answers.
+  - step: 4
+    tool: read table (scope 2112.09118)
+    input: Table 2 BEIR, MS MARCO row
+    yields: Ours 40.7; Splade v2 43.3 (highest first-stage); TAS-B and Gen-Q 40.8; re-rankers BM25+CE 41.3, Ours+CE 47.0
+    doc_id: '2112.09118'
+    chunk_ids: *id037
+    asset_ids: *id038
+    section_ids: *id039
+    section_titles: *id040
+    image_path: images/page_7_table_2.jpg
+    quote: 'Table 2: MS MARCO row: BM25 22.8, BM25+CE 41.3, DPR 17.7, ANCE 38.8, TAS-B 40.8, Gen-Q 40.8, ColBERT 40.1, Splade
+      v2 43.3, Ours 40.7, Ours+CE 47.0'
+  shortcut_check:
+    hits: 44
+    quick_items: 29
+    quick_tokens: 9941
+    steps:
+    - step: GraphRAG cites Liu et al. 2023
+      needle: lost in the middle
+      hit_rank: 7
+      in_quick: false
+    - step: 'LitM: >20 docs ~1.5% (final a)'
+      needle: Using more than 20 retrieved documents only marginally improves
+      hit_rank: 2
+      in_quick: true
+    - step: 'LitM: Contriever fine-tuned on MS-MARCO'
+      needle: Contriever, fine-tuned on MS-MARCO
+      hit_rank: 1
+      in_quick: true
+    - step: Contriever Table 2 MS MARCO row (final c)
+      needle: MS MARCO 22.8 41.3 17.7 38.8 40.8 40.8 40.1 43.3 40.7 47.0
+      hit_rank: null
+      in_quick: false
+- id: Z05
+  type: complex
+  chain: true
+  category: T3 table max -> pivot to an older paper's table
+  domains:
+  - weather
+  question: 'A 2024 cascaded precipitation-nowcasting paper shows that its deterministic part can be swapped for other backbones
+    on SEVIR. Which swapped-in backbone gives the largest relative gain in CSI-219 at POOL16, and how large is the gain (with
+    the before and after values)? The oldest of the swappable backbones comes from a 2015 paper in the collection: on that
+    paper''s radar echo dataset, what average CSI over 15 prediction steps did its best model reach, and what did the optical-flow
+    baseline and the fully connected LSTM reach?'
+  gold_docs:
+  - '2402.04290'
+  - '1506.04214'
+  cites: []
+  gold_sections:
+  - doc_id: '2402.04290'
+    section_id: s4.3.1
+    title: DISTORTION CAUSED BY AUTOENCODER
+  - doc_id: '1506.04214'
+    section_id: s_abstract
+    title: Abstract
+  - doc_id: '1506.04214'
+    section_id: s4.2
+    title: Radar Echo Dataset
+  min_sections: 3
+  must_include:
+  - 'EarthFormer gives the largest gain: CSI-219 POOL16 0.1481 to 0.2841 (+91.83%)'
+  - the oldest backbone is ConvLSTM (Shi et al. 2015)
+  - ConvLSTM CSI 0.577 vs ROVER 0.516-0.522 and FC-LSTM 0.286
+  must_not_include: []
+  evidence:
+  - point: 'EarthFormer gives the largest gain: CSI-219 POOL16 0.1481 to 0.2841 (+91.83%)'
+    role: step
+    weight: 2
+    doc_id: '2402.04290'
+    quote: 'Table 4: CSI-219 POOL16: EarthFormer 0.1481 -> CasCast(EarthFormer) 0.2841 (+91.83%); SimVP 0.1685 -> 0.2657 (+57.69%);
+      ConvLSTM 0.1734 -> 0.2593 (+49.54%)'
+    chunk_ids: &id041 []
+    section_ids: &id043
+    - s4.3.1
+    section_titles: &id044
+    - DISTORTION CAUSED BY AUTOENCODER
+    asset_ids: &id042
+    - 2402.04290:tab4
+  - point: the oldest backbone is ConvLSTM (Shi et al. 2015)
+    role: step
+    weight: 1
+    doc_id: '1506.04214'
+    quote: By extending the fully connected LSTM (FC-LSTM) to have convolutional structures in both the input-to-state and
+      state-to-state transitions, we propose the convolutional LSTM (ConvLSTM) and use it to build an end-to-end trainable
+      model for the precipitation nowcasting problem.
+    chunk_ids: &id045
+    - 1506.04214#s_abstract#0
+    section_ids: &id046
+    - s_abstract
+    section_titles: &id047
+    - Abstract
+  - point: ConvLSTM CSI 0.577 vs ROVER 0.516-0.522 and FC-LSTM 0.286
+    role: final
+    weight: 3
+    doc_id: '1506.04214'
+    quote: 'Table 2: CSI: ConvLSTM(3x3)-3x3-64-3x3-64 0.577; Rover1 0.516; Rover2 0.522; Rover3 0.522; FC-LSTM-2000-2000 0.286'
+    chunk_ids: &id048 []
+    section_ids: &id050
+    - s4.2
+    section_titles: &id051
+    - Radar Echo Dataset
+    asset_ids: &id049
+    - 1506.04214:tab2
+  reference_answer: 'Swapping in EarthFormer gives the largest gain: CSI-219 at POOL16 rises from 0.1481 to 0.2841 (+91.83%),
+    against +57.69% for SimVP and +49.54% for ConvLSTM. The oldest backbone, ConvLSTM, comes from Shi et al. 2015. On its
+    radar echo dataset the best ConvLSTM reaches an average CSI of 0.577 over 15 steps, against 0.516–0.522 for the ROVER
+    optical-flow variants and 0.286 for FC-LSTM.'
+  needs_image: false
+  min_rounds: 2
+  points_step: 3
+  points_final: 3
+  forbidden:
+  - CasCast(ConvLSTM) +49.54% as the largest
+  - Moving-MNIST numbers
+  gold_chain:
+  - step: 1
+    tool: search
+    input: cascaded precipitation nowcasting deterministic part replacement SEVIR
+    yields: 'CasCast Table 4: EarthFormer 0.1481 -> 0.2841 (+91.83%); SimVP +57.69%; ConvLSTM +49.54%'
+    doc_id: '2402.04290'
+    chunk_ids: *id041
+    asset_ids: *id042
+    section_ids: *id043
+    section_titles: *id044
+    image_path: images/page_6_table_10.jpg
+    quote: 'Table 4: CSI-219 POOL16: EarthFormer 0.1481 -> CasCast(EarthFormer) 0.2841 (+91.83%); SimVP 0.1685 -> 0.2657 (+57.69%);
+      ConvLSTM 0.1734 -> 0.2593 (+49.54%)'
+  - step: 2
+    tool: read (CasCast Table 2 references) / neighbors (cites)
+    input: oldest backbone
+    yields: ConvLSTM (Shi et al., 2015) -> 1506.04214
+    doc_id: '1506.04214'
+    chunk_ids: *id045
+    section_ids: *id046
+    section_titles: *id047
+    quote: By extending the fully connected LSTM (FC-LSTM) to have convolutional structures in both the input-to-state and
+      state-to-state transitions, we propose the convolutional LSTM (ConvLSTM) and use it to build an end-to-end trainable
+      model for the precipitation nowcasting problem.
+  - step: 3
+    tool: read table (scope 1506.04214)
+    input: Table 2 radar echo
+    yields: ConvLSTM CSI 0.577; ROVER 0.516-0.522; FC-LSTM 0.286
+    doc_id: '1506.04214'
+    chunk_ids: *id048
+    asset_ids: *id049
+    section_ids: *id050
+    section_titles: *id051
+    image_path: images/page_7_table_1.jpg
+    quote: 'Table 2: CSI: ConvLSTM(3x3)-3x3-64-3x3-64 0.577; Rover1 0.516; Rover2 0.522; Rover3 0.522; FC-LSTM-2000-2000 0.286'
+  shortcut_check:
+    hits: 68
+    quick_items: 23
+    quick_tokens: 9974
+    steps:
+    - step: CasCast Table 4 +91.83% (final a)
+      needle: '91.83'
+      hit_rank: 1
+      in_quick: true
+    - step: ConvLSTM Table 2 CSI 0.577 (final b)
+      needle: '0.577'
+      hit_rank: null
+      in_quick: false
+- id: Z06
+  type: complex
+  chain: true
+  category: T5 consistency / T3 table exception -> pivot to a review
+  domains:
+  - immunology
+  question: 'A 2024 paper pre-trains a small T cell receptor language model with autocontrastive learning and benchmarks nearest-neighbour
+    binder prediction with 200 reference receptors per epitope. In its per-epitope supplementary table, a baseline beats the
+    new model on exactly one epitope. Which epitope, which baseline, and by how much AUROC? For that epitope, how many separate
+    studies supplied the training/validation data and the test data of the paper''s fine-tuning task? Finally, according to
+    the collection''s review of machine learning for TCR binding prediction, how is that baseline computed: which loops does
+    it compare, with which substitution matrix, and which loop gets a higher weight?'
+  gold_docs:
+  - '2406.06397'
+  - '2312.16594'
+  cites: []
+  gold_sections:
+  - doc_id: '2406.06397'
+    section_id: s_u16
+    title: 'Appendix C: Effects of different position embedding methods'
+  - doc_id: '2312.16594'
+    section_id: s4.1
+    title: '1st generation: unsupervised clustering'
+  min_sections: 2
+  must_include:
+  - the epitope is TTDPSFLGRY, where TCRdist (0.720) beats SCEPTR (0.708) by 0.012 AUROC
+  - 'one study each: training/validation PMID 35383307, test PMID 35750048'
+  - TCRdist compares CDR1, CDR2, CDR2.5 and CDR3 with BLOSUM62, weighting CDR3 higher / BLOSUM62, CDR3 weighted higher
+  must_not_include: []
+  evidence:
+  - point: the epitope is TTDPSFLGRY, where TCRdist (0.720) beats SCEPTR (0.708) by 0.012 AUROC
+    role: step
+    weight: 2
+    doc_id: '2406.06397'
+    quote: '2406.06397:tab:p15b4: TTDPSFLGRY: SCEPTR 0.708, TCRdist 0.720 (bold); every other epitope SCEPTR best'
+    chunk_ids: &id052 []
+    section_ids: &id054
+    - s_u16
+    section_titles: &id055
+    - 'Appendix C: Effects of different position embedding methods'
+    asset_ids: &id053
+    - 2406.06397:tab:p15b4
+  - point: 'one study each: training/validation PMID 35383307, test PMID 35750048'
+    role: final
+    weight: 1
+    doc_id: '2406.06397'
+    quote: '2406.06397:tab:p20b4: TTDPSFLGRY: training/validation PMID:35383307; test PMID:35750048'
+    chunk_ids: &id056 []
+    section_ids: &id058
+    - s_u16
+    section_titles: &id059
+    - 'Appendix C: Effects of different position embedding methods'
+    asset_ids: &id057
+    - 2406.06397:tab:p20b4
+  - point: TCRdist compares CDR1, CDR2, CDR2.5 and CDR3 with BLOSUM62, weighting CDR3 higher / BLOSUM62, CDR3 weighted higher
+    role: final
+    weight: 3
+    doc_id: '2312.16594'
+    quote: It then calculates the mismatch distance between the amino acid sequences of these loops using the BLOSUM62 substitution
+      matrix and applying a predefined gap penalty.
+    chunk_ids: &id060
+    - 2312.16594#s4.1#0
+    section_ids: &id061
+    - s4.1
+    section_titles: &id062
+    - '1st generation: unsupervised clustering'
+  reference_answer: 'In SCEPTR''s Table SI (k = 200), the one exception is TTDPSFLGRY: TCRdist scores 0.720 against SCEPTR''s
+    0.708, a 0.012 AUROC gap; SCEPTR is best on the other five epitopes. Table SII lists a single study for each split of
+    that epitope: PMID 35383307 for training/validation and PMID 35750048 for test. The review describes TCRdist (Dash et
+    al. 2017) as comparing the pMHC-contacting loops CDR1, CDR2, CDR2.5 and CDR3 with the BLOSUM62 substitution matrix and
+    a fixed gap penalty, with CDR3 weighted more heavily, and normalising the weighted sum by alignment length.'
+  needs_image: false
+  min_rounds: 3
+  points_step: 2
+  points_final: 4
+  forbidden:
+  - SCEPTR winning on every epitope
+  - a substitution matrix other than BLOSUM62
+  gold_chain:
+  - step: 1
+    tool: search + read table
+    input: SCEPTR per-epitope nearest-neighbour AUROC k=200
+    yields: 'Table SI: TTDPSFLGRY is the only epitope where SCEPTR (0.708) loses, to TCRdist (0.720)'
+    doc_id: '2406.06397'
+    chunk_ids: *id052
+    asset_ids: *id053
+    section_ids: *id054
+    section_titles: *id055
+    image_path: images/page_15_table_4.jpg
+    quote: '2406.06397:tab:p15b4: TTDPSFLGRY: SCEPTR 0.708, TCRdist 0.720 (bold); every other epitope SCEPTR best'
+  - step: 2
+    tool: read table (scope 2406.06397)
+    input: Table SII data sources for TTDPSFLGRY
+    yields: training/validation PMID:35383307 only; test PMID:35750048 only
+    doc_id: '2406.06397'
+    chunk_ids: *id056
+    asset_ids: *id057
+    section_ids: *id058
+    section_titles: *id059
+    image_path: images/page_20_table_4.jpg
+    quote: '2406.06397:tab:p20b4: TTDPSFLGRY: training/validation PMID:35383307; test PMID:35750048'
+  - step: 3
+    tool: search
+    input: review TCRdist distance measure
+    yields: TCRdist compares CDR1, CDR2, CDR2.5 and CDR3 with BLOSUM62 and a gap penalty; CDR3 weighted higher
+    doc_id: '2312.16594'
+    chunk_ids: *id060
+    section_ids: *id061
+    section_titles: *id062
+    quote: It then calculates the mismatch distance between the amino acid sequences of these loops using the BLOSUM62 substitution
+      matrix and applying a predefined gap penalty.
+  shortcut_check:
+    hits: 74
+    quick_items: 24
+    quick_tokens: 9943
+    steps:
+    - step: 'Table SI: TTDPSFLGRY TCRdist 0.720 vs SCEPTR 0.708'
+      needle: TTDPSFLGRY 0.708 0.720
+      hit_rank: 9
+      in_quick: false
+    - step: 'Table SII: TTDPSFLGRY one study each'
+      needle: TTDPSFLGRY PMID:35383307 PMID:35750048
+      hit_rank: 10
+      in_quick: false
+    - step: 'Review: TCRdist CDR1/2/2.5/3, BLOSUM62 (final)'
+      needle: using the BLOSUM62 substitution matrix
+      hit_rank: 1
+      in_quick: false
+    - step: 'Review: CDR3 higher weight (final)'
+      needle: with the CDR3 region having a higher weight
+      hit_rank: 1
+      in_quick: false
+- id: Z07
+  type: complex
+  chain: true
+  category: T1 bridge across three papers (clinical -> review -> dataset)
+  domains:
+  - immunology
+  - antibodies
+  question: A study of T cells in COVID-19 patients found that T-cell counts fell as three serum cytokines rose, and it cites
+    a review of cytokine release syndrome (CRS). (a) Which three cytokines? (b) According to that CRS review, which of the
+    three is blocked to treat severe CRS, with which drug, and how does the drug act? (c) Another paper in the collection
+    made exactly that cytokine its only antigen. What did it collect, from which animal, and how many variants of the cytokine
+    besides the wild type does it cover?
+  gold_docs:
+  - PMC7205903
+  - PMC6003181
+  - '2306.03329'
+  cites: []
+  gold_sections:
+  - doc_id: PMC7205903
+    section_id: s_abstract
+    title: Abstract
+  - doc_id: PMC6003181
+    section_id: s_u7
+    title: Clinical management of CRS
+  - doc_id: '2306.03329'
+    section_id: s_abstract
+    title: Abstract
+  min_sections: 3
+  must_include:
+  - the cytokines are IL-6, IL-10 and TNF-alpha / IL-6, IL-10 and TNF-α
+  - IL-6 is blocked with tocilizumab, which binds membrane-bound and soluble IL-6 receptor (classical and trans-signalling)
+  - AVIDa-hIL6 collects VHH (heavy-chain antibody) sequences and binding data from an alpaca immunized with human IL-6, covering
+    30 mutants besides the wild type
+  must_not_include:
+  - SAbDab
+  evidence:
+  - point: the cytokines are IL-6, IL-10 and TNF-alpha / IL-6, IL-10 and TNF-α
+    role: step
+    weight: 1
+    doc_id: PMC7205903
+    quote: T cell numbers were negatively correlated to serum IL-6, IL-10, and TNF-α concentration, with patients in the disease
+      resolution period showing reduced IL-6, IL-10, and TNF-α concentrations and restored T cell counts.
+    chunk_ids: &id063
+    - PMC7205903#s_abstract#0
+    section_ids: &id064
+    - s_abstract
+    section_titles: &id065
+    - Abstract
+  - point: IL-6 is blocked with tocilizumab, which binds membrane-bound and soluble IL-6 receptor (classical and trans-signalling)
+    role: step
+    weight: 2
+    doc_id: PMC6003181
+    quote: By binding to membranebound as well as soluble IL-6 receptor tocilizumab interferes with both classical and trans-signaling
+      pathways.
+    chunk_ids: &id066
+    - PMC6003181#s_u7#2
+    section_ids: &id067
+    - s_u7
+    section_titles: &id068
+    - Clinical management of CRS
+  - point: AVIDa-hIL6 collects VHH (heavy-chain antibody) sequences and binding data from an alpaca immunized with human IL-6,
+      covering 30 mutants besides the wild type
+    role: final
+    weight: 3
+    doc_id: '2306.03329'
+    quote: Furthermore, via introduction of artificial mutations, AVIDa-hIL6 contains 30 different mutants in addition to
+      wild-type IL-6 protein.
+    chunk_ids: &id069
+    - 2306.03329#s_abstract#0
+    section_ids: &id070
+    - s_abstract
+    section_titles: &id071
+    - Abstract
+  reference_answer: '(a) IL-6, IL-10 and TNF-α. (b) The CRS review singles out IL-6: tocilizumab binds both membrane-bound
+    and soluble IL-6 receptor, so it blocks classical and trans-signalling (anti-IL-6 antibodies such as siltuximab are mentioned
+    as a follow-up). (c) AVIDa-hIL6 makes IL-6 its only antigen. It collects VHH (heavy-chain antibody variable domain) sequences
+    with binding labels from an alpaca immunized with human IL-6, and covers 30 mutants made by artificial point mutations,
+    besides the wild type.'
+  needs_image: false
+  min_rounds: 3
+  points_step: 3
+  points_final: 3
+  forbidden:
+  - siltuximab as the drug the question asks about (it targets IL-6 itself, mentioned as a follow-up)
+  - SAbDab as the dataset
+  gold_chain:
+  - step: 1
+    tool: search
+    input: COVID-19 T cell counts negatively correlated cytokines
+    yields: T cell numbers negatively correlated with serum IL-6, IL-10 and TNF-alpha
+    doc_id: PMC7205903
+    chunk_ids: *id063
+    section_ids: *id064
+    section_titles: *id065
+    quote: T cell numbers were negatively correlated to serum IL-6, IL-10, and TNF-α concentration, with patients in the disease
+      resolution period showing reduced IL-6, IL-10, and TNF-α concentrations and restored T cell counts.
+  - step: 2
+    tool: neighbors (cites) / search
+    input: cytokine release syndrome review treatment
+    yields: tocilizumab binds membrane-bound and soluble IL-6 receptor, blocking classical and trans-signalling
+    doc_id: PMC6003181
+    chunk_ids: *id066
+    section_ids: *id067
+    section_titles: *id068
+    quote: By binding to membranebound as well as soluble IL-6 receptor tocilizumab interferes with both classical and trans-signaling
+      pathways.
+  - step: 3
+    tool: search
+    input: IL-6 antigen dataset
+    yields: 'AVIDa-hIL6: VHH-antigen interaction data from an alpaca immunized with human IL-6; 30 mutants plus wild type'
+    doc_id: '2306.03329'
+    chunk_ids: *id069
+    section_ids: *id070
+    section_titles: *id071
+    quote: Furthermore, via introduction of artificial mutations, AVIDa-hIL6 contains 30 different mutants in addition to
+      wild-type IL-6 protein.
+  shortcut_check:
+    hits: 52
+    quick_items: 29
+    quick_tokens: 9877
+    steps:
+    - step: 'COVID: T cells vs IL-6, IL-10, TNF-a'
+      needle: T cell numbers were negatively correlated to serum IL-6, IL-10, and TNF
+      hit_rank: 5
+      in_quick: false
+    - step: 'CRS: tocilizumab binds IL-6R'
+      needle: By binding to membranebound as well as soluble IL-6 receptor tocilizumab
+      hit_rank: 1
+      in_quick: false
+    - step: AVIDa 30 mutants (final)
+      needle: 30 different mutants
+      hit_rank: null
+      in_quick: false
+    - step: AVIDa alpaca (final)
+      needle: alpaca immunized with the human interleukin-6
+      hit_rank: null
+      in_quick: false
+- id: Z08
+  type: complex
+  chain: true
+  category: T7 calculation over hops (three papers)
+  domains:
+  - metagenomics
+  - llm
+  question: 'The 7B metagenomic foundation model reports how many tokens its tokenised pretraining set contains. (a) How many?
+    (b) The Chinchilla scaling paper tabulates compute-optimal training tokens for models of 1B and 10B parameters: what are
+    they, and roughly how many tokens would be compute-optimal for a 7B model? Is the metagenomic model trained on more or
+    fewer tokens than that, by roughly what factor? (c) How many tokens was the Llama 2 model whose architecture it copies
+    trained on?'
+  gold_docs:
+  - '2501.02045'
+  - '2203.15556'
+  - '2307.09288'
+  cites: []
+  gold_sections:
+  - doc_id: '2501.02045'
+    section_id: s3.2
+    title: Tokenization
+  - doc_id: '2501.02045'
+    section_id: s3.3
+    title: METAGENE-1 Architecture
+  - doc_id: '2203.15556'
+    section_id: s3.4
+    title: Optimal model scaling
+  - doc_id: '2307.09288'
+    section_id: s2.2
+    title: Training Details
+  min_sections: 4
+  must_include:
+  - METAGENE-1 is trained on about 370 billion tokens
+  - 'Chinchilla: 20.2B tokens for 1B and 205.1B for 10B parameters'
+  - compute-optimal for 7B is about 140B tokens, so METAGENE-1 uses about 2.6 times more / about 2.5-2.7x more than compute-optimal
+  - Llama 2 7B was trained on 2.0 trillion tokens
+  must_not_include: []
+  evidence:
+  - point: METAGENE-1 is trained on about 370 billion tokens
+    role: step
+    weight: 1
+    doc_id: '2501.02045'
+    quote: enizer training, we applied this BPE tokenizer to our entire pretraining dataset, effectively preparing it for
+      model ingestion and training, yielding a set of ∼370 billion tokens (≈1.69 trillion base pairs) for pretraining.
+    chunk_ids: &id072
+    - 2501.02045#s3.2#0
+    section_ids: &id073
+    - s3.2
+    section_titles: &id074
+    - Tokenization
+  - point: 'Chinchilla: 20.2B tokens for 1B and 205.1B for 10B parameters'
+    role: final
+    weight: 1
+    doc_id: '2203.15556'
+    quote: 'Table 3: 1 Billion -> 20.2 Billion tokens; 10 Billion -> 205.1 Billion tokens'
+    chunk_ids: &id075 []
+    section_ids: &id077
+    - s3.4
+    section_titles: &id078
+    - Optimal model scaling
+    asset_ids: &id076
+    - 2203.15556:tab3
+  - point: compute-optimal for 7B is about 140B tokens, so METAGENE-1 uses about 2.6 times more / about 2.5-2.7x more than
+      compute-optimal
+    role: final
+    weight: 2
+    doc_id: '2203.15556'
+    quote: 'Table 3: (20.2B + 6/9 x (205.1B - 20.2B) = 143.5B for 7B; 370 / 143.5 = 2.6)'
+    chunk_ids: &id079 []
+    section_ids: &id081
+    - s3.4
+    section_titles: &id082
+    - Optimal model scaling
+    asset_ids: &id080
+    - 2203.15556:tab3
+    manual_check: true
+  - point: Llama 2 7B was trained on 2.0 trillion tokens
+    role: final
+    weight: 1
+    doc_id: '2307.09288'
+    quote: 'Table 1: LLAMA 2 7B: context 4k, GQA x, Tokens 2.0T'
+    chunk_ids: &id083 []
+    section_ids: &id085
+    - s2.2
+    section_titles: &id086
+    - Training Details
+    asset_ids: &id084
+    - 2307.09288:tab1
+  reference_answer: '(a) METAGENE-1''s tokenised pretraining set has about 370 billion tokens (about 1.69 trillion base pairs).
+    (b) Chinchilla''s Table 3 gives 20.2B tokens for 1B parameters and 205.1B for 10B, about 20 tokens per parameter. That
+    makes about 140B (interpolated, about 143B) compute-optimal for 7B. METAGENE-1 is trained on more, by about 2.6×. (c)
+    It copies Llama-2-7B, which was trained on 2.0 trillion tokens: about 5.4× METAGENE-1''s count and about 14× compute-optimal.'
+  needs_image: false
+  min_rounds: 2
+  points_step: 1
+  points_final: 4
+  forbidden:
+  - 1.5 trillion (base pairs, not tokens)
+  - fewer than compute-optimal
+  gold_chain:
+  - step: 1
+    tool: search
+    input: metagenomic foundation model tokens pretraining
+    yields: about 370 billion tokens (about 1.69 trillion base pairs)
+    doc_id: '2501.02045'
+    chunk_ids: *id072
+    section_ids: *id073
+    section_titles: *id074
+    quote: enizer training, we applied this BPE tokenizer to our entire pretraining dataset, effectively preparing it for
+      model ingestion and training, yielding a set of ∼370 billion tokens (≈1.69 trillion base pairs) for pretraining.
+  - step: 2
+    tool: read table (scope 2501.02045)
+    input: architecture table
+    yields: 'Table 1: Architecture Llama-2-7B'
+    doc_id: '2501.02045'
+    chunk_ids: []
+    asset_ids:
+    - 2501.02045:tab1
+    section_ids:
+    - s3.3
+    section_titles:
+    - METAGENE-1 Architecture
+    image_path: images/page_5_table_9.jpg
+    quote: 'Table 1: Architecture: Llama-2-7B'
+  - step: 3
+    tool: read table (scope 2203.15556)
+    input: Table 3 compute-optimal tokens
+    yields: 1B -> 20.2B, 10B -> 205.1B (about 20 tokens per parameter)
+    doc_id: '2203.15556'
+    chunk_ids: *id075
+    asset_ids: *id076
+    section_ids: *id077
+    section_titles: *id078
+    image_path: images/page_7_table_3.jpg
+    quote: 'Table 3: 1 Billion -> 20.2 Billion tokens; 10 Billion -> 205.1 Billion tokens'
+  - step: 4
+    tool: (arithmetic)
+    input: 7B interpolation
+    yields: about 140-145B tokens; 370/143.5 = about 2.6x more
+    doc_id: '2203.15556'
+    chunk_ids: *id079
+    asset_ids: *id080
+    section_ids: *id081
+    section_titles: *id082
+    image_path: images/page_7_table_3.jpg
+    quote: 'Table 3: (20.2B + 6/9 x (205.1B - 20.2B) = 143.5B for 7B; 370 / 143.5 = 2.6)'
+  - step: 5
+    tool: read table (scope 2307.09288)
+    input: Table 1 Llama 2 7B tokens
+    yields: 'Llama 2 7B: 2.0T tokens'
+    doc_id: '2307.09288'
+    chunk_ids: *id083
+    asset_ids: *id084
+    section_ids: *id085
+    section_titles: *id086
+    image_path: images/page_5_table_0.jpg
+    quote: 'Table 1: LLAMA 2 7B: context 4k, GQA x, Tokens 2.0T'
+  shortcut_check:
+    hits: 51
+    quick_items: 32
+    quick_tokens: 9895
+    steps:
+    - step: METAGENE-1 ~370B tokens (a)
+      needle: 370 billion tokens
+      hit_rank: 6
+      in_quick: false
+    - step: METAGENE-1 = Llama-2-7B
+      needle: Llama-2-7B
+      hit_rank: null
+      in_quick: false
+    - step: Chinchilla Table 3 1B/10B (final b)
+      needle: 205.1 Billion
+      hit_rank: null
+      in_quick: false
+    - step: Llama 2 7B 2.0T (final c)
+      needle: We trained on 2 trillion tokens
+      hit_rank: null
+      in_quick: false
+- id: Z09
+  type: complex
+  chain: true
+  category: T4 table images + T7 arithmetic (two tables, one paper)
+  domains:
+  - climate
+  question: A benchmark dataset paper for emulating atmospheric radiative transfer in weather and climate models compares
+    several neural architectures on shortwave flux emulation. Which architecture has the lowest vertically averaged RMSE,
+    and which has the fastest CPU-only inference? How many times slower on CPU is the most accurate one than the fastest one,
+    and how many times faster is the fastest one than the best physics-based radiative-transfer timing the paper reports on
+    any CPU count?
+  gold_docs:
+  - '2111.14671'
+  cites: []
+  gold_sections:
+  - doc_id: '2111.14671'
+    section_id: s_abstract
+    title: Abstract
+  - doc_id: '2111.14671'
+    section_id: s4.5
+    title: Limitations
+  - doc_id: '2111.14671'
+    section_id: s5.3
+    title: Speed
+  min_sections: 3
+  must_include:
+  - CNN has the lowest vertically averaged RMSE (0.303)
+  - MLP is fastest on CPU (0.1643 s); CNN takes 3.1870 s; physics-RT best 1.9817 s on 64 CPUs
+  - the CNN is about 19 times slower than the MLP on CPU, and the MLP is about 12 times faster than the best physics timing
+  must_not_include: []
+  evidence:
+  - point: CNN has the lowest vertically averaged RMSE (0.303)
+    role: step
+    weight: 1
+    doc_id: '2111.14671'
+    quote: 'Table 1: Vertical Avg. RMSE: MLP 0.701, GCN 1.209, L-GCN 0.878, GraphNet 0.648, CNN 0.303'
+    chunk_ids: &id087 []
+    section_ids: &id089
+    - s4.5
+    section_titles: &id090
+    - Limitations
+    asset_ids: &id088
+    - 2111.14671:tab1
+  - point: MLP is fastest on CPU (0.1643 s); CNN takes 3.1870 s; physics-RT best 1.9817 s on 64 CPUs
+    role: step
+    weight: 1
+    doc_id: '2111.14671'
+    quote: 'Table 2: Time (s), image: Physics-RT 2/4/16/64 CPU 3.3919/3.3666/2.0988/1.9817; MLP 4 CPU 0.1643; CNN 4 CPU 3.1870;
+      GCN 4.6846; GraphNet 28.1253'
+    chunk_ids: &id091 []
+    section_ids: &id093
+    - s5.3
+    section_titles: &id094
+    - Speed
+    asset_ids: &id092
+    - 2111.14671:tab2
+  - point: the CNN is about 19 times slower than the MLP on CPU, and the MLP is about 12 times faster than the best physics
+      timing
+    role: final
+    weight: 3
+    doc_id: '2111.14671'
+    quote: 'Table 2: 3.1870 / 0.1643 = 19.4; 1.9817 / 0.1643 = 12.1'
+    chunk_ids: &id095 []
+    section_ids: &id097
+    - s5.3
+    section_titles: &id098
+    - Speed
+    asset_ids: &id096
+    - 2111.14671:tab2
+    manual_check: true
+  reference_answer: The CNN is the most accurate (vertically averaged RMSE 0.303); the MLP is the fastest on CPU (0.1643 s
+    on 4 CPUs). The CNN takes 3.1870 s on CPU, about 19× slower than the MLP. The best physics-based timing is 1.9817 s on
+    64 CPUs, so the MLP on 4 CPUs is about 12× faster.
+  needs_image: true
+  min_rounds: 2
+  points_step: 2
+  points_final: 3
+  forbidden:
+  - GPU timings used as CPU
+  - GraphNet as most accurate (it has the best MBE, not RMSE)
+  gold_chain:
+  - step: 1
+    tool: search
+    input: radiative transfer emulation benchmark dataset
+    yields: ClimART (2111.14671)
+    doc_id: '2111.14671'
+    chunk_ids:
+    - 2111.14671#s_abstract#0
+    section_ids:
+    - s_abstract
+    section_titles:
+    - Abstract
+    quote: To fill this gap, we build a large dataset, ClimART, with more than 10 million samples from present, pre-industrial,
+      and future climate conditions, based on the Canadian Earth System Model.
+  - step: 2
+    tool: read table image (Table 1)
+    input: vertically averaged RMSE
+    yields: CNN 0.303 (MLP 0.701, GCN 1.209, L-GCN 0.878, GraphNet 0.648)
+    doc_id: '2111.14671'
+    chunk_ids: *id087
+    asset_ids: *id088
+    section_ids: *id089
+    section_titles: *id090
+    image_path: images/page_6_table_0.jpg
+    quote: 'Table 1: Vertical Avg. RMSE: MLP 0.701, GCN 1.209, L-GCN 0.878, GraphNet 0.648, CNN 0.303'
+  - step: 3
+    tool: read table image (Table 2, HTML garbled)
+    input: speed benchmark
+    yields: MLP 4 CPU 0.1643 s; CNN 4 CPU 3.1870 s; Physics-RT best 1.9817 s on 64 CPUs
+    doc_id: '2111.14671'
+    chunk_ids: *id091
+    asset_ids: *id092
+    section_ids: *id093
+    section_titles: *id094
+    image_path: images/page_8_table_0.jpg
+    quote: 'Table 2: Time (s), image: Physics-RT 2/4/16/64 CPU 3.3919/3.3666/2.0988/1.9817; MLP 4 CPU 0.1643; CNN 4 CPU 3.1870;
+      GCN 4.6846; GraphNet 28.1253'
+  - step: 4
+    tool: (arithmetic)
+    input: ratios
+    yields: 3.1870/0.1643 = 19.4; 1.9817/0.1643 = 12.1
+    doc_id: '2111.14671'
+    chunk_ids: *id095
+    asset_ids: *id096
+    section_ids: *id097
+    section_titles: *id098
+    image_path: images/page_8_table_0.jpg
+    quote: 'Table 2: 3.1870 / 0.1643 = 19.4; 1.9817 / 0.1643 = 12.1'
+  shortcut_check:
+    hits: 62
+    quick_items: 29
+    quick_tokens: 9970
+    steps:
+    - step: ClimART Table 1 CNN 0.303 (image)
+      needle: '0.303'
+      hit_rank: 5
+      in_quick: true
+    - step: ClimART Table 2 MLP 0.1643 CPU (image; html garbled) (final)
+      needle: '0.1643'
+      hit_rank: null
+      in_quick: false
+    - step: ClimART Table 2 CNN 3.1870 (final)
+      needle: '3.1870'
+      hit_rank: null
+      in_quick: false
+    - step: ClimART Table 2 Physics-RT 1.9817 (final)
+      needle: '1.9817'
+      hit_rank: null
+      in_quick: false
+- id: Z10
+  type: complex
+  chain: true
+  category: T8 dead end (the asked comparison does not exist)
+  domains:
+  - weather
+  question: In its conclusions, ECMWF's data-driven forecasting system says its first results from changing the training objective
+    agree with an earlier paper it cites. (a) Which objective, and which model's paper? (b) Does that paper compare its forecasts
+    with the ECMWF data-driven system? (c) What does it compare against instead, and how often does it come out significantly
+    better?
+  gold_docs:
+  - '2406.01465'
+  - '2312.15796'
+  cites: []
+  gold_sections:
+  - doc_id: '2406.01465'
+    section_id: s5
+    title: Discussion and conclusions
+  - doc_id: '2312.15796'
+    section_id: s_abstract
+    title: Abstract
+  - doc_id: '2312.15796'
+    section_id: s5
+    title: Ensemble skill
+  min_sections: 3
+  must_include:
+  - a probabilistic training objective, consistent with Price et al. 2023 = GenCast
+  - GenCast does not compare with AIFS
+  - GenCast is compared with ECMWF's ENS and is significantly better on 97.4% of targets / 97.4% of variable, lead-time and
+    level combinations
+  must_not_include: []
+  evidence:
+  - point: a probabilistic training objective, consistent with Price et al. 2023 = GenCast
+    role: step
+    weight: 2
+    doc_id: '2406.01465'
+    quote: Preliminary results show that training towards a probabilistic objective is producing sharp forecast fields throughout
+      the forecast, consistent with the results reported by Price et al. [2023].
+    chunk_ids: &id099
+    - 2406.01465#s5#1
+    section_ids: &id100
+    - s5
+    section_titles: &id101
+    - Discussion and conclusions
+  - point: GenCast does not compare with AIFS
+    role: final
+    weight: 1
+    doc_id: '2312.15796'
+    quote: Here, we introduce GenCast, a probabilistic weather model with greater skill and speed than the top operational
+      medium-range weather forecast in the world, the European Centre for Medium-Range Forecasts (ECMWF)'s ensemble fore
+    chunk_ids: &id102
+    - 2312.15796#s_abstract#0
+    section_ids: &id103
+    - s_abstract
+    section_titles: &id104
+    - Abstract
+  - point: GenCast is compared with ECMWF's ENS and is significantly better on 97.4% of targets / 97.4% of variable, lead-time
+      and level combinations
+    role: final
+    weight: 2
+    doc_id: '2312.15796'
+    quote: The results indicate that GenCast significantly outperforms ENS (p < 0.05) on 97.4% of all reported variable, lead
+      time, and level combinations.
+    chunk_ids: &id105
+    - 2312.15796#s5#0
+    section_ids: &id106
+    - s5
+    section_titles: &id107
+    - Ensemble skill
+  reference_answer: '(a) AIFS reports that preliminary training towards a probabilistic objective gives sharp forecast fields,
+    consistent with Price et al. 2023, the GenCast paper. (b) No: GenCast does not compare with AIFS anywhere. (c) It compares
+    with ECMWF''s ENS ensemble and is significantly better (p < 0.05) on 97.4% of the reported variable, lead-time and level
+    combinations (and on 98.1% of 5400 spatially pooled targets for average-pooled CRPS).'
+  needs_image: false
+  min_rounds: 3
+  points_step: 2
+  points_final: 3
+  forbidden:
+  - inventing a GenCast-vs-AIFS score
+  - naming NeuralGCM (Kochkov 2024 is cited for CRPS training, not the 'consistent with' result)
+  gold_chain:
+  - step: 1
+    tool: search
+    input: ECMWF data-driven forecasting system conclusions training objective
+    yields: 'AIFS s5: probabilistic objective gives sharp fields, consistent with Price et al. [2023]'
+    doc_id: '2406.01465'
+    chunk_ids: *id099
+    section_ids: *id100
+    section_titles: *id101
+    quote: Preliminary results show that training towards a probabilistic objective is producing sharp forecast fields throughout
+      the forecast, consistent with the results reported by Price et al. [2023].
+  - step: 2
+    tool: search (scope 2312.15796)
+    input: AIFS
+    yields: no mention of AIFS in GenCast (an earlier paper)
+    doc_id: '2312.15796'
+    chunk_ids: *id102
+    section_ids: *id103
+    section_titles: *id104
+    quote: Here, we introduce GenCast, a probabilistic weather model with greater skill and speed than the top operational
+      medium-range weather forecast in the world, the European Centre for Medium-Range Forecasts (ECMWF)'s ensemble fore
+  - step: 3
+    tool: search (scope 2312.15796)
+    input: ENS CRPS scorecard
+    yields: significantly better than ENS (p<0.05) on 97.4% of variable, lead time and level combinations
+    doc_id: '2312.15796'
+    chunk_ids: *id105
+    section_ids: *id106
+    section_titles: *id107
+    quote: The results indicate that GenCast significantly outperforms ENS (p < 0.05) on 97.4% of all reported variable, lead
+      time, and level combinations.
+  shortcut_check:
+    hits: 48
+    quick_items: 33
+    quick_tokens: 9841
+    steps:
+    - step: 'AIFS: consistent with Price et al. 2023'
+      needle: consistent with the results reported by Price et al. [2023]
+      hit_rank: 6
+      in_quick: false
+    - step: GenCast 97.4% vs ENS (final)
+      needle: 97.4% of all reported variable
+      hit_rank: 46
+      in_quick: false
+- id: Z11
+  type: complex
+  chain: true
+  category: T6 filter (table by basin) -> entity -> pivot to another field's review
+  domains:
+  - weather
+  - climate
+  question: A study retrains an AI weather model with strong tropical cyclones removed from its training data to test whether
+    it can still forecast out-of-distribution 'gray swan' storms. Its supplementary table lists every Category-5 cyclone in
+    its 2018–2023 test period by basin, and exactly one of them formed in the northern Indian Ocean. Take that storm. In the
+    collection's review of ocean–atmosphere interaction during cyclones in that basin, how fast did that storm intensify (from
+    what wind speed to what, in how long), and what did the review report about near-coastal surface salinity during its passage,
+    compared with the other storms it mentions?
+  gold_docs:
+  - '2410.14932'
+  - '2012.04384'
+  cites: []
+  gold_sections:
+  - doc_id: '2410.14932'
+    section_id: s_u15
+    title: Content of this file
+  - doc_id: '2012.04384'
+    section_id: s3.1.2
+    title: Role of SSTs in the intensification of cyclones
+  - doc_id: '2012.04384'
+    section_id: s4.5
+    title: Cyclone induced changes in ocean salinity
+  min_sections: 3
+  must_include:
+  - the storm is Amphan (May 2020)
+  - Amphan intensified from 55 knots to 120 knots in 24 hours
+  - salinity decreased near the Bangladesh coast during Amphan, unlike the 1 psu increase for Jal and Roanu
+  must_not_include:
+  - Dumazile
+  evidence:
+  - point: the storm is Amphan (May 2020)
+    role: step
+    weight: 2
+    doc_id: '2410.14932'
+    quote: 'Table S1: 1. AMPHAN | Northern Indian Ocean | 2020-05-15 (the only Northern Indian Ocean row of 20)'
+    chunk_ids: &id108 []
+    section_ids: &id110
+    - s_u15
+    section_titles: &id111
+    - Content of this file
+    asset_ids: &id109
+    - 2410.14932:tabS1
+  - point: Amphan intensified from 55 knots to 120 knots in 24 hours
+    role: final
+    weight: 2
+    doc_id: '2012.04384'
+    quote: It intensified from a severe cyclonic storm (wind speed 55 knots) to a super cyclonic storm (wind speed 120 knots)
+      in just 24 hours.
+    chunk_ids: &id112
+    - 2012.04384#s3.1.2#0
+    section_ids: &id113
+    - s3.1.2
+    section_titles: &id114
+    - Role of SSTs in the intensification of cyclones
+  - point: salinity decreased near the Bangladesh coast during Amphan, unlike the 1 psu increase for Jal and Roanu
+    role: final
+    weight: 2
+    doc_id: '2012.04384'
+    quote: However in the case of Cyclone Amphan (May 2020), a decrease in salinity is observed near the coast of Bangladesh
+      during cyclone passage (Chauhan et al.
+    chunk_ids: &id115
+    - 2012.04384#s4.5#1
+    section_ids: &id116
+    - s4.5
+    section_titles: &id117
+    - Cyclone induced changes in ocean salinity
+  reference_answer: The one northern Indian Ocean Category-5 storm in Table S1 is Amphan (2020-05-15). The review says Amphan,
+    the first super cyclone in the Bay of Bengal since the 1999 Odisha cyclone, intensified from a severe cyclonic storm (55
+    knots) to a super cyclonic storm (120 knots) in just 24 hours. During its passage, salinity fell near the Bangladesh coast
+    because heavy rain raised freshwater runoff. For Cyclones Jal and Roanu, by contrast, salinity rose by about 1 psu.
+  needs_image: false
+  min_rounds: 2
+  points_step: 2
+  points_final: 4
+  forbidden:
+  - picking a Southern Indian Ocean storm (Dumazile)
+  - salinity increase for Amphan
+  gold_chain:
+  - step: 1
+    tool: search
+    input: gray swan tropical cyclones AI weather model
+    yields: '2410.14932 Table S1: 20 Cat-5 TCs; the one Northern Indian Ocean storm is AMPHAN (2020-05-15)'
+    doc_id: '2410.14932'
+    chunk_ids: *id108
+    asset_ids: *id109
+    section_ids: *id110
+    section_titles: *id111
+    image_path: images/page_36_table_0.jpg
+    quote: 'Table S1: 1. AMPHAN | Northern Indian Ocean | 2020-05-15 (the only Northern Indian Ocean row of 20)'
+  - step: 2
+    tool: search
+    input: Amphan north Indian Ocean review
+    yields: '2012.04384 s3.1.2: severe cyclonic storm 55 kt -> super cyclonic storm 120 kt in 24 h'
+    doc_id: '2012.04384'
+    chunk_ids: *id112
+    section_ids: *id113
+    section_titles: *id114
+    quote: It intensified from a severe cyclonic storm (wind speed 55 knots) to a super cyclonic storm (wind speed 120 knots)
+      in just 24 hours.
+  - step: 3
+    tool: read (scope 2012.04384)
+    input: salinity
+    yields: 's4.5: salinity decreased near the Bangladesh coast (freshwater runoff), unlike the +1 psu rise for Jal and Roanu'
+    doc_id: '2012.04384'
+    chunk_ids: *id115
+    section_ids: *id116
+    section_titles: *id117
+    quote: However in the case of Cyclone Amphan (May 2020), a decrease in salinity is observed near the coast of Bangladesh
+      during cyclone passage (Chauhan et al.
+  shortcut_check:
+    hits: 40
+    quick_items: 24
+    quick_tokens: 9882
+    steps:
+    - step: 'Gray-swan Table S1: AMPHAN, Northern Indian Ocean'
+      needle: AMPHAN
+      hit_rank: 5
+      in_quick: true
+    - step: 'Review: Amphan 55 -> 120 knots in 24 h (final)'
+      needle: wind speed 55 knots) to a super cyclonic storm (wind speed 120 knots) in just 24 hours
+      hit_rank: 6
+      in_quick: false
+    - step: 'Review: Amphan salinity decrease vs +1 psu Jal/Roanu (final)'
+      needle: in the case of Cyclone Amphan (May 2020), a decrease in salinity
+      hit_rank: 6
+      in_quick: false
+- id: Z12
+  type: complex
+  chain: true
+  category: T8 false premise (per-donor values do not exist)
+  domains:
+  - immunology
+  question: In the study showing that different stimuli engage different neutrophil extracellular trap (NET) pathways, the
+    chronic granulomatous disease (CGD) donors are tabulated with their genotypes, and two of them carry the identical nucleotide
+    change in the same gene. Which donors, and which change? For those two donors specifically, what NETosis rates did the
+    authors measure in response to the calcium ionophore, and did the donor with the lower rate also respond less to the fungal
+    stimulus?
+  gold_docs:
+  - PMC5496738
+  cites: []
+  gold_sections:
+  - doc_id: PMC5496738
+    section_id: s_u10
+    title: All stimuli induce NETs that are proteolytically active, kill bacteria and are composed primarily of nuclear DNA
+  - doc_id: PMC5496738
+    section_id: s_u6
+    title: Figure 1 continued
+  min_sections: 2
+  must_include:
+  - donors 2 and 4 share CYBB c.868C>T (p.Arg290X)
+  - the paper gives no per-donor NETosis rates (pooled over five CGD patients), so the comparison cannot be made
+  - 'what it does report: A23187 needs no ROS, and C. albicans NETosis is similar in CGD and healthy neutrophils'
+  must_not_include: []
+  evidence:
+  - point: donors 2 and 4 share CYBB c.868C>T (p.Arg290X)
+    role: step
+    weight: 2
+    doc_id: PMC5496738
+    quote: 'Table 1: Donor 2: 25, CYBB c.868C > T, nonsense, p.Arg290X, No; Donor 4: 26, CYBB c.868C > T, nonsense, p.Arg290X,
+      No'
+    chunk_ids: &id118 []
+    section_ids: &id120
+    - s_u10
+    section_titles: &id121
+    - All stimuli induce NETs that are proteolytically active, kill bacteria and are composed primarily of nuclear DNA
+    asset_ids: &id119
+    - PMC5496738:tab1
+  - point: the paper gives no per-donor NETosis rates (pooled over five CGD patients), so the comparison cannot be made
+    role: final
+    weight: 2
+    doc_id: PMC5496738
+    quote: (G–I) Graphs show mean ± SEM from five to seven independent experiments using neutrophils from five independent
+      CGD patients (each represented by a red circle).
+    chunk_ids: &id122
+    - PMC5496738#s_u10#0
+    section_ids: &id123
+    - s_u10
+    section_titles: &id124
+    - All stimuli induce NETs that are proteolytically active, kill bacteria and are composed primarily of nuclear DNA
+  - point: 'what it does report: A23187 needs no ROS, and C. albicans NETosis is similar in CGD and healthy neutrophils'
+    role: final
+    weight: 2
+    doc_id: PMC5496738
+    quote: Notably, and confirming our data with the ROS scavenger, neither A23187 nor nigericin required ROS to generate
+      NETs (Figure 3H).
+    chunk_ids: &id125
+    - PMC5496738#s_u6#1
+    section_ids: &id126
+    - s_u6
+    section_titles: &id127
+    - Figure 1 continued
+  reference_answer: 'Donors 2 and 4 both carry CYBB c.868C>T, a nonsense change (p.Arg290X) with no residual activity. The
+    paper gives no per-donor NETosis rates: Figure 3G–I pools five to seven experiments with neutrophils from all five CGD
+    patients (mean ± SEM), so neither comparison can be made. What it does report is that A23187 (and nigericin) need no ROS,
+    so CGD neutrophils still make NETs; that C. albicans NETosis does not differ significantly between CGD and healthy neutrophils,
+    because the fungus makes its own ROS; and that CGD neutrophils make no NETs with PMA.'
+  needs_image: false
+  min_rounds: 2
+  points_step: 2
+  points_final: 4
+  forbidden:
+  - any per-donor NETosis percentages
+  - claiming CGD neutrophils fail with A23187
+  gold_chain:
+  - step: 1
+    tool: search + read table
+    input: CGD donors genotypes
+    yields: 'Table 1: donors 2 and 4, CYBB c.868C>T (nonsense, p.Arg290X)'
+    doc_id: PMC5496738
+    chunk_ids: *id118
+    asset_ids: *id119
+    section_ids: *id120
+    section_titles: *id121
+    image_path: images/page_9_table_4.jpg
+    quote: 'Table 1: Donor 2: 25, CYBB c.868C > T, nonsense, p.Arg290X, No; Donor 4: 26, CYBB c.868C > T, nonsense, p.Arg290X,
+      No'
+  - step: 2
+    tool: read (scope PMC5496738)
+    input: Figure 3 G-I legend
+    yields: 'values pooled: mean +- SEM from five to seven experiments with five CGD patients; no per-donor values'
+    doc_id: PMC5496738
+    chunk_ids: *id122
+    section_ids: *id123
+    section_titles: *id124
+    quote: (G–I) Graphs show mean ± SEM from five to seven independent experiments using neutrophils from five independent
+      CGD patients (each represented by a red circle).
+  - step: 3
+    tool: read (scope PMC5496738)
+    input: CGD results
+    yields: 'A23187 and nigericin need no ROS (CGD neutrophils still make NETs); C. albicans: no significant difference CGD
+      vs healthy'
+    doc_id: PMC5496738
+    chunk_ids: *id125
+    section_ids: *id126
+    section_titles: *id127
+    quote: Notably, and confirming our data with the ROS scavenger, neither A23187 nor nigericin required ROS to generate
+      NETs (Figure 3H).
+  shortcut_check:
+    hits: 65
+    quick_items: 26
+    quick_tokens: 9912
+    steps:
+    - step: 'Table 1: donors 2 and 4 CYBB c.868C>T'
+      needle: CYBB c.868C
+      hit_rank: 5
+      in_quick: true
+    - step: 'Fig 3 legend: pooled five CGD patients, mean +- SEM (final: no per-donor values)'
+      needle: using neutrophils from five independent CGD patients
+      hit_rank: 1
+      in_quick: false
+    - step: A23187 does not require ROS (redirect)
+      needle: neither A23187 nor nigericin required ROS
+      hit_rank: 1
+      in_quick: false
+    - step: 'C. albicans: no significant difference CGD vs healthy (redirect)'
+      needle: no significant difference in the levels of NETosis comparing healthy vs. CGD patient neutrophils in response
+        to C. albicans
+      hit_rank: 1
+      in_quick: false
+- id: L01
+  type: complex
+  chain: true
+  category: L-linear citation chain through two reference-number hops
+  domains:
+  - weather
+  question: A 2024 cascaded radar-nowcasting paper compares itself on SEVIR with a 2023 latent-diffusion nowcasting model
+    that it had to retrain on a downsampled version of the data. In that latent-diffusion paper's table of baseline implementation
+    details, one recurrent baseline is changed to use an encoder-decoder arrangement taken from another paper. That other
+    paper set up a radar benchmark, and for its non-learned extrapolation baseline it says it reused the hyperparameters of
+    an earlier work. Which earlier work is it, and what values did its validation-set tuning settle on for that baseline's
+    coarsest and finest spatial scale levels, its numbers of pre- and post-smoothing steps, and its regularization weight?
+  gold_docs:
+  - '2402.04290'
+  - '2307.10422'
+  - '1706.03458'
+  - '1506.04214'
+  cites: []
+  gold_sections:
+  - doc_id: '2402.04290'
+    section_id: s4.1.3
+    title: TRAINING DETAILS.
+  - doc_id: '2307.10422'
+    section_id: sB.2
+    title: Baselines
+  - doc_id: '1706.03458'
+    section_id: s5.4
+    title: Evaluation Results
+  - doc_id: '1706.03458'
+    section_id: sD.4
+    title: Details of Optical Flow based Algorithms
+  - doc_id: '1506.04214'
+    section_id: s4.2
+    title: Radar Echo Dataset
+  - doc_id: '1506.04214'
+    section_id: s_appendix
+    title: Appendix
+  min_sections: 6
+  must_include:
+  - the 2023 latent-diffusion model is PreDiff
+  - PreDiff's ConvLSTM baseline adopts the reversed encoder-decoder of [48]
+  - that paper is the HKO-7 benchmark paper (TrajGRU, Shi et al. 2017)
+  - the HKO-7 paper reuses ROVER's hyperparameters from [25]
+  - the earlier work is the ConvLSTM paper (Shi et al. 2015)
+  - ROVER tuned to L_max 6, L_start 0, 2 pre- and 2 post-smoothing steps, regularization alpha 2000 / 2000
+  must_not_include: []
+  evidence:
+  - point: the 2023 latent-diffusion model is PreDiff
+    role: step
+    weight: 1
+    doc_id: '2402.04290'
+    quote: 'Table 2: PreDiff* (Gao et al., 2023) CSI-219 POOL16 0.1213; *: trained on a downsampled dataset of size 128'
+    chunk_ids: &id128 []
+    section_ids: &id130
+    - s4.1.3
+    section_titles: &id131
+    - TRAINING DETAILS.
+    asset_ids: &id129
+    - 2402.04290:tab2
+  - point: PreDiff's ConvLSTM baseline adopts the reversed encoder-decoder of [48]
+    role: step
+    weight: 1
+    doc_id: '2307.10422'
+    quote: “reverse enc-dec” means adopting the reversed encoder-decoder architecture proposed in [48].
+    chunk_ids: &id132
+    - 2307.10422#sB.2#0
+    section_ids: &id133
+    - sB.2
+    section_titles: &id134
+    - Baselines
+  - point: that paper is the HKO-7 benchmark paper (TrajGRU, Shi et al. 2017)
+    role: step
+    weight: 1
+    doc_id: '1706.03458'
+    quote: '[Table 3: HKO-7 benchmark result.'
+    chunk_ids: &id135
+    - 1706.03458#s5.4#0
+    section_ids: &id136
+    - s5.4
+    section_titles: &id137
+    - Evaluation Results
+  - point: the HKO-7 paper reuses ROVER's hyperparameters from [25]
+    role: step
+    weight: 1
+    doc_id: '1706.03458'
+    quote: or the ROVER algorithm, we use the same hyperparameters as [25].
+    chunk_ids: &id138
+    - 1706.03458#sD.4#0
+    section_ids: &id139
+    - sD.4
+    section_titles: &id140
+    - Details of Optical Flow based Algorithms
+  - point: the earlier work is the ConvLSTM paper (Shi et al. 2015)
+    role: step
+    weight: 1
+    doc_id: '1506.04214'
+    quote: For the ROVER algorithm, we tune the parameters of the optical flow estimator6 on the validation set and use the
+      best parameters (shown in the appendix) to report the test results.
+    chunk_ids: &id141
+    - 1506.04214#s4.2#1
+    section_ids: &id142
+    - s4.2
+    section_titles: &id143
+    - Radar Echo Dataset
+  - point: ROVER tuned to L_max 6, L_start 0, 2 pre- and 2 post-smoothing steps, regularization alpha 2000 / 2000
+    role: final
+    weight: 3
+    doc_id: '1506.04214'
+    quote: 'Table 3: L_max 6; L_start 0; n_pre 2; n_post 2; rho 1.5; alpha 2000; sigma 4.5'
+    chunk_ids: &id144 []
+    section_ids: &id146
+    - s_appendix
+    section_titles: &id147
+    - Appendix
+    asset_ids: &id145
+    - 1506.04214:tab3
+    manual_check: true
+  reference_answer: 'The 2023 model is PreDiff. Its baseline table gives ConvLSTM a ''reverse enc-dec [48]'', the reversed
+    encoder-decoder of the HKO-7 benchmark paper (Shi et al. 2017, TrajGRU). That paper says its ROVER baseline uses ''the
+    same hyperparameters as [25]'', which is the ConvLSTM paper (Shi et al. 2015). ConvLSTM''s appendix Table 3 lists the
+    validation-tuned ROVER settings: coarsest spatial scale level L_max = 6, finest L_start = 0, 2 pre-smoothing and 2 post-smoothing
+    steps, and regularization alpha = 2000 (also rho = 1.5 for vector-field smoothing and sigma = 4.5 for image smoothing).'
+  needs_image: true
+  min_rounds: 6
+  points_step: 5
+  points_final: 3
+  forbidden:
+  - ROVER-nonlinear settings (those follow a different reference)
+  - hyperparameters of the learned models instead of ROVER
+  gold_chain:
+  - step: 1
+    tool: search + read table
+    input: cascaded nowcasting SEVIR comparison table
+    yields: 'CasCast Table 2: PreDiff* (Gao et al., 2023) trained on a downsampled dataset'
+    doc_id: '2402.04290'
+    chunk_ids: *id128
+    asset_ids: *id129
+    section_ids: *id130
+    section_titles: *id131
+    image_path: images/page_5_table_2.jpg
+    quote: 'Table 2: PreDiff* (Gao et al., 2023) CSI-219 POOL16 0.1213; *: trained on a downsampled dataset of size 128'
+  - step: 2
+    tool: search (scope 2307.10422) + read table
+    input: baseline implementation details
+    yields: 'PreDiff Table 13: ConvLSTM uses ''reverse enc-dec [48]'''
+    doc_id: '2307.10422'
+    chunk_ids: *id132
+    section_ids: *id133
+    section_titles: *id134
+    quote: “reverse enc-dec” means adopting the reversed encoder-decoder architecture proposed in [48].
+  - step: 3
+    tool: neighbors (cited)
+    input: '[48]'
+    yields: 'the only in-library paper that passage cites: 1706.03458, the HKO-7 benchmark / TrajGRU paper'
+    doc_id: '1706.03458'
+    chunk_ids: *id135
+    section_ids: *id136
+    section_titles: *id137
+    quote: '[Table 3: HKO-7 benchmark result.'
+  - step: 4
+    tool: search (scope 1706.03458)
+    input: ROVER baseline hyperparameters
+    yields: '''For the ROVER algorithm, we use the same hyperparameters as [25]'''
+    doc_id: '1706.03458'
+    chunk_ids: *id138
+    section_ids: *id139
+    section_titles: *id140
+    quote: or the ROVER algorithm, we use the same hyperparameters as [25].
+  - step: 5
+    tool: neighbors (cited)
+    input: '[25]'
+    yields: 1506.04214, the ConvLSTM paper, which tunes ROVER on the validation set
+    doc_id: '1506.04214'
+    chunk_ids: *id141
+    section_ids: *id142
+    section_titles: *id143
+    quote: For the ROVER algorithm, we tune the parameters of the optical flow estimator6 on the validation set and use the
+      best parameters (shown in the appendix) to report the test results.
+  - step: 6
+    tool: read table image (scope 1506.04214)
+    input: appendix Table 3 ROVER parameters
+    yields: L_max 6, L_start 0, n_pre 2, n_post 2, rho 1.5, alpha 2000, sigma 4.5
+    doc_id: '1506.04214'
+    chunk_ids: *id144
+    asset_ids: *id145
+    section_ids: *id146
+    section_titles: *id147
+    image_path: images/page_9_table_2.jpg
+    quote: 'Table 3: L_max 6; L_start 0; n_pre 2; n_post 2; rho 1.5; alpha 2000; sigma 4.5'
+  shortcut_check:
+    hits: 71
+    quick_items: 31
+    quick_tokens: 9923
+    steps:
+    - step: CasCast Table 2 PreDiff row
+      needle: 0.1032 0.1051 0.1213
+      hit_rank: null
+      in_quick: false
+    - step: PreDiff Table 13 reverse enc-dec [48]
+      needle: adopting the reversed encoder-decoder architecture proposed in [48]
+      hit_rank: 1
+      in_quick: true
+    - step: HKO-7 ROVER same hyperparameters as [25]
+      needle: For the ROVER algorithm, we use the same hyperparameters as [25]
+      hit_rank: 22
+      in_quick: false
+    - step: ConvLSTM tunes ROVER on validation
+      needle: we tune the parameters of the optical flow estimator
+      hit_rank: null
+      in_quick: false
+    - step: ConvLSTM Table 3 alpha 2000 (final)
+      needle: regularization parameter in the energy function 2000
+      hit_rank: null
+      in_quick: false
+    - step: ConvLSTM Table 3 L_max 6 (final)
+      needle: coarsest spatial scale level 6
+      hit_rank: null
+      in_quick: false
+- id: L02
+  type: complex
+  chain: true
+  category: L-table filter picks the branch, then two branches meet
+  domains:
+  - retrieval
+  - llm
+  question: In the 2024 multilingual, multi-granularity embedding paper's MIRACL nDCG@10 table, only two prior-work baselines
+    beat the paper's dense-only retrieval on any language, each on exactly one language. Take the one built on an open 7B
+    decoder language model that is itself in the collection. (a) Which baseline, on which language, and with what score against
+    the dense-only model? (b) That 7B model's paper says it beats the 13B model of an earlier open model family on all metrics,
+    but one column of its comparison table says otherwise. Which benchmark, what are the two scores, and in what shot setting?
+    (c) What does the earlier family's own paper report for its 13B base model on that benchmark in the same shot setting?
+    (d) One more paper in the collection tested that same family, at several sizes, in an appendix experiment built from that
+    benchmark. For the 13B base model, by how many accuracy points did results depend on where the answer-bearing document
+    sat, how did the further-tuned 13B model differ, and how many items were left out for this family, and why?
+  gold_docs:
+  - '2402.03216'
+  - '2310.06825'
+  - '2307.09288'
+  - '2307.03172'
+  cites: []
+  gold_sections:
+  - doc_id: '2402.03216'
+    section_id: s3.4
+    title: Efficient Batching
+  - doc_id: '2310.06825'
+    section_id: s3
+    title: Results
+  - doc_id: '2307.09288'
+    section_id: sA.2.2
+    title: Additional Details for Pretrained Models Evaluation
+  - doc_id: '2307.03172'
+    section_id: sE
+    title: Llama-2 Performance
+  min_sections: 4
+  must_include:
+  - E5-mistral-7b beats dense-only only on English, 57.3 vs 56.9 (mE5-large on Hindi is the other)
+  - 'NaturalQuestions: Llama 2 13B 29.0% vs Mistral 7B 28.8%, 5-shot'
+  - the Llama 2 paper reports 31.2 for 13B at 5-shot on NaturalQuestions
+  - 'Lost in the Middle: 20-point best-to-worst gap for the 13B base model, about 10 points after further fine-tuning'
+  - 20 of 2655 examples dropped for exceeding Llama-2's 4096-token context
+  must_not_include: []
+  evidence:
+  - point: E5-mistral-7b beats dense-only only on English, 57.3 vs 56.9 (mE5-large on Hindi is the other)
+    role: step
+    weight: 2
+    doc_id: '2402.03216'
+    quote: 'Table 1: E5_mistral-7b en 57.3 vs M3 Dense 56.9; mE5_large hi 62.0 vs Dense 59.5; no other baseline cell beats
+      Dense'
+    chunk_ids: &id148 []
+    section_ids: &id150
+    - s3.4
+    section_titles: &id151
+    - Efficient Batching
+    asset_ids: &id149
+    - 2402.03216:tab1
+  - point: 'NaturalQuestions: Llama 2 13B 29.0% vs Mistral 7B 28.8%, 5-shot'
+    role: step
+    weight: 2
+    doc_id: '2310.06825'
+    quote: 'Table 2: NQ: LLaMA 2 13B 29.0%, Mistral 7B 28.8%; World Knowledge (5-shot)'
+    chunk_ids: &id152 []
+    section_ids: &id154
+    - s3
+    section_titles: &id155
+    - Results
+    asset_ids: &id153
+    - 2310.06825:tab2
+  - point: the Llama 2 paper reports 31.2 for 13B at 5-shot on NaturalQuestions
+    role: final
+    weight: 2
+    doc_id: '2307.09288'
+    quote: 'Table 22: Llama 2 13B NaturalQuestions: 0-shot 16.1, 1-shot 28.0, 5-shot 31.2, 64-shot 34.6'
+    chunk_ids: &id156 []
+    section_ids: &id158
+    - sA.2.2
+    section_titles: &id159
+    - Additional Details for Pretrained Models Evaluation
+    asset_ids: &id157
+    - 2307.09288:tab22
+  - point: 'Lost in the Middle: 20-point best-to-worst gap for the 13B base model, about 10 points after further fine-tuning'
+    role: final
+    weight: 2
+    doc_id: '2307.03172'
+    quote: The 13B base model has a dramatic primacy and recency bias—there is a 20-point accuracy disparity between the best-
+      and worst-case performance.
+    chunk_ids: &id160
+    - 2307.03172#sE#0
+    section_ids: &id161
+    - sE
+    section_titles: &id162
+    - Llama-2 Performance
+  - point: 20 of 2655 examples dropped for exceeding Llama-2's 4096-token context
+    role: final
+    weight: 1
+    doc_id: '2307.03172'
+    quote: absolute performance than other models, its performance still degrades when relevant information occurs in the
+      middle of the input context.] ples (out of 2655) that exceed Llama-2's maximum context length of 4096 tokens.
+    chunk_ids: &id163
+    - 2307.03172#sE#0
+    section_ids: &id164
+    - sE
+    section_titles: &id165
+    - Llama-2 Performance
+  reference_answer: '(a) E5-mistral-7b, on English: 57.3 against M3 Dense''s 56.9 (the other exception is mE5-large on Hindi,
+    62.0 vs 59.5, whose XLM-R backbone is not in the collection). (b) NaturalQuestions: Llama 2 13B 29.0% against Mistral
+    7B 28.8%, run 5-shot, despite the caption''s ''all metrics''. (c) The Llama 2 paper itself reports 31.2 exact match for
+    13B at 5-shot on NaturalQuestions. (d) Lost in the Middle (Appendix E) finds a 20-point gap between best- and worst-case
+    answer position for the 13B base model; further fine-tuning reduces it to about a 10-point worst-case drop, but the bias
+    remains. It discarded 20 of 2655 examples because they exceeded Llama-2''s 4096-token maximum context.'
+  needs_image: true
+  min_rounds: 5
+  points_step: 4
+  points_final: 5
+  forbidden:
+  - mE5-large as the chosen baseline
+  - Mistral beating Llama 2 13B on NaturalQuestions
+  - TriviaQA as the contradicting column
+  gold_chain:
+  - step: 1
+    tool: search + read table image
+    input: MIRACL nDCG@10 table (HTML flattened)
+    yields: only mE5_large hi 62.0 > 59.5 and E5_mistral-7b en 57.3 > 56.9 beat M3 Dense
+    doc_id: '2402.03216'
+    chunk_ids: *id148
+    asset_ids: *id149
+    section_ids: *id150
+    section_titles: *id151
+    image_path: images/page_5_table_0.jpg
+    quote: 'Table 1: E5_mistral-7b en 57.3 vs M3 Dense 56.9; mE5_large hi 62.0 vs Dense 59.5; no other baseline cell beats
+      Dense'
+  - step: 2
+    tool: search
+    input: Mistral 7B comparison with Llama 2 13B
+    yields: 'Mistral Table 2 caption: outperforms Llama 2 13B on all metrics'
+    doc_id: '2310.06825'
+    chunk_ids:
+    - 2310.06825#s3#0
+    section_ids:
+    - s3
+    section_titles:
+    - Results
+    quote: Mistral 7B outperforms Llama 2 13B on all metrics, and approaches the code performance of Code-Llama 7B without
+      sacrificing performance on non-code benchmarks.]
+  - step: 3
+    tool: read table (scope 2310.06825)
+    input: Table 2 cells + evaluation protocol
+    yields: 'NQ: Llama 2 13B 29.0% vs Mistral 7B 28.8%; NQ is 5-shot'
+    doc_id: '2310.06825'
+    chunk_ids: *id152
+    asset_ids: *id153
+    section_ids: *id154
+    section_titles: *id155
+    image_path: images/page_3_table_3.jpg
+    quote: 'Table 2: NQ: LLaMA 2 13B 29.0%, Mistral 7B 28.8%; World Knowledge (5-shot)'
+  - step: 4
+    tool: search (scope 2307.09288) + read table
+    input: Llama 2 NaturalQuestions 5-shot 13B
+    yields: 'Table 22: Llama 2 13B NQ 5-shot 31.2'
+    doc_id: '2307.09288'
+    chunk_ids: *id156
+    asset_ids: *id157
+    section_ids: *id158
+    section_titles: *id159
+    image_path: images/page_49_table_0.jpg
+    quote: 'Table 22: Llama 2 13B NaturalQuestions: 0-shot 16.1, 1-shot 28.0, 5-shot 31.2, 64-shot 34.6'
+  - step: 5
+    tool: search (parallel with the step above)
+    input: Llama-2 multi-document QA position
+    yields: 'LitM App. E: 13B base 20-point best-worst gap; fine-tuning ~10-point; 20 of 2655 dropped for 4096-token limit'
+    doc_id: '2307.03172'
+    chunk_ids: *id160
+    section_ids: *id161
+    section_titles: *id162
+    quote: The 13B base model has a dramatic primacy and recency bias—there is a 20-point accuracy disparity between the best-
+      and worst-case performance.
+  - step: 6
+    tool: read (same section)
+    input: dropped examples
+    yields: '''we discard 20 examples (out of 2655) that exceed Llama-2''s maximum context length of 4096 tokens'''
+    doc_id: '2307.03172'
+    chunk_ids: *id163
+    section_ids: *id164
+    section_titles: *id165
+    quote: absolute performance than other models, its performance still degrades when relevant information occurs in the
+      middle of the input context.] ples (out of 2655) that exceed Llama-2's maximum context length of 4096 tokens.
+  shortcut_check:
+    hits: 68
+    quick_items: 17
+    quick_tokens: 9999
+    steps:
+    - step: BGE M3 Table 1 E5-mistral row
+      needle: 73.3 70.3 57.3 52.2
+      hit_rank: 5
+      in_quick: true
+    - step: Mistral Table 2 NQ cells
+      needle: 29.0% 69.6%
+      hit_rank: 19
+      in_quick: false
+    - step: Llama 2 Table 22 13B NQ 5-shot (final)
+      needle: 13b 16.1 28.0 31.2 34.6
+      hit_rank: null
+      in_quick: false
+    - step: LitM 20-point gap (final)
+      needle: 20-point accuracy disparity
+      hit_rank: 34
+      in_quick: false
+    - step: LitM 20 of 2655 dropped (final)
+      needle: maximum context length of 4096 tokens
+      hit_rank: 34
+      in_quick: false
+- id: L03
+  type: complex
+  chain: true
+  category: 'L-value-keyed chain: each hop chosen by a table value'
+  domains:
+  - metagenomics
+  - llm
+  - nlp
+  question: The 7B metagenomic foundation model trained on wastewater sequencing fine-tunes low-rank adapters for its pathogen-detection
+    benchmark. (a) Which adapter rank and scaling factor alpha does it use? (b) The paper that introduced low-rank adaptation
+    lists its own GLUE hyperparameters. Which of its configurations uses exactly that rank and alpha while varying the batch
+    size from task to task, and which tasks get its largest batch? (c) Only one of those tasks appears again where that paper
+    argues that very large models still need parameter updates. For its largest model, what fine-tuned and few-shot accuracies
+    does it give on that task, and where does the few-shot figure come from? (d) In the source's table, what does the fine-tuned
+    BERT-Large baseline score on that task? (e) What does the BERT paper itself report for BERT-Large on that task in its
+    GLUE test-server table, and how many training examples does it list for the task?
+  gold_docs:
+  - '2501.02045'
+  - '2106.09685'
+  - '2005.14165'
+  - '1810.04805'
+  cites: []
+  gold_sections:
+  - doc_id: '2501.02045'
+    section_id: s5.2
+    title: Pathogen Detection Benchmark
+  - doc_id: '2501.02045'
+    section_id: sC.1
+    title: Additional Details for the Pathogen Detection Benchmark
+  - doc_id: '2106.09685'
+    section_id: sD.2
+    title: DEBERTA
+  - doc_id: '2106.09685'
+    section_id: sA
+    title: LARGE LANGUAGE MODELS STILL NEED PARAMETER UPDATES
+  - doc_id: '2005.14165'
+    section_id: s3.7
+    title: SuperGLUE
+  - doc_id: '1810.04805'
+    section_id: s4.1
+    title: GLUE
+  min_sections: 6
+  must_include:
+  - METAGENE-1 uses LoRA rank 8 and alpha 16
+  - the RoBERTa-large LoRA configuration; its largest batch (8) goes to RTE and STS-B
+  - 'RTE: GPT-3 fine-tuned 85.4 vs few-shot 69.0, the few-shot figure taken from the GPT-3 paper'
+  - GPT-3's table lists fine-tuned BERT-Large at 71.7 on RTE
+  - the BERT paper reports BERT-Large 70.1 on RTE, with 2.5k training examples
+  must_not_include: []
+  evidence:
+  - point: METAGENE-1 uses LoRA rank 8 and alpha 16
+    role: step
+    weight: 1
+    doc_id: '2501.02045'
+    quote: 'Table 6: LoRA Modules query, key, value, dense; LoRA Rank 8; LoRA alpha 16; LoRA Dropout 0.1'
+    chunk_ids: &id166 []
+    section_ids: &id168
+    - sC.1
+    section_titles: &id169
+    - Additional Details for the Pathogen Detection Benchmark
+    asset_ids: &id167
+    - 2501.02045:tab6
+  - point: the RoBERTa-large LoRA configuration; its largest batch (8) goes to RTE and STS-B
+    role: step
+    weight: 2
+    doc_id: '2106.09685'
+    quote: 'Table 9: RoBERTa large LoRA: r_q = r_v = 8, alpha 16, batch size 4,4,4,4,4,4,8,8 (MNLI, SST-2, MRPC, CoLA, QNLI,
+      QQP, RTE, STS-B)'
+    chunk_ids: &id170 []
+    section_ids: &id172
+    - sD.2
+    section_titles: &id173
+    - DEBERTA
+    asset_ids: &id171
+    - 2106.09685:tab9
+  - point: 'RTE: GPT-3 fine-tuned 85.4 vs few-shot 69.0, the few-shot figure taken from the GPT-3 paper'
+    role: step
+    weight: 2
+    doc_id: '2106.09685'
+    quote: We take the GPT-3 few-shot result on RTE from the GPT-3 paper (Brown et al., 2020).
+    chunk_ids: &id174
+    - 2106.09685#sA#0
+    section_ids: &id175
+    - sA
+    section_titles: &id176
+    - LARGE LANGUAGE MODELS STILL NEED PARAMETER UPDATES
+  - point: GPT-3's table lists fine-tuned BERT-Large at 71.7 on RTE
+    role: final
+    weight: 2
+    doc_id: '2005.14165'
+    quote: '2005.14165:tab:p18b2: RTE accuracy: Fine-tuned SOTA 92.5; Fine-tuned BERT-Large 71.7; GPT-3 Few-Shot 69.0'
+    chunk_ids: &id177 []
+    section_ids: &id179
+    - s3.7
+    section_titles: &id180
+    - SuperGLUE
+    asset_ids: &id178
+    - 2005.14165:tab:p18b2
+  - point: the BERT paper reports BERT-Large 70.1 on RTE, with 2.5k training examples
+    role: final
+    weight: 2
+    doc_id: '1810.04805'
+    quote: 'Table 1: RTE (2.5k training examples): BERT_BASE 66.4, BERT_LARGE 70.1'
+    chunk_ids: &id181 []
+    section_ids: &id183
+    - s4.1
+    section_titles: &id184
+    - GLUE
+    asset_ids: &id182
+    - 1810.04805:tab1
+  reference_answer: '(a) Rank 8 and alpha 16 (on query, key, value and dense; dropout 0.1). (b) LoRA''s Table 9: the RoBERTa-large
+    LoRA configuration (r_q = r_v = 8, alpha 16; RoBERTa-base uses alpha 8 and the dagger variant keeps batch 4 everywhere)
+    gives its largest batch, 8, to RTE and STS-B. (c) RTE: GPT-3 175B fine-tuned reaches 85.4 against 69.0 few-shot, and the
+    few-shot figure is taken from the GPT-3 paper. (d) GPT-3''s SuperGLUE table lists fine-tuned BERT-Large at 71.7 on RTE.
+    (e) The BERT paper''s GLUE test table reports BERT-Large at 70.1 on RTE, which has 2.5k training examples; the two BERT-Large
+    figures come from different leaderboards.'
+  needs_image: true
+  min_rounds: 6
+  points_step: 5
+  points_final: 4
+  forbidden:
+  - the RoBERTa-base configuration (alpha 8)
+  - BERT-Large's SuperGLUE average 69.0 given as its RTE score
+  - STS-B as the task that reappears
+  gold_chain:
+  - step: 1
+    tool: search
+    input: metagenomic foundation model pathogen detection LoRA
+    yields: METAGENE-1 is fine-tuned with LoRA (Hu et al., 2021)
+    doc_id: '2501.02045'
+    chunk_ids:
+    - 2501.02045#s5.2#0
+    section_ids:
+    - s5.2
+    section_titles:
+    - Pathogen Detection Benchmark
+    quote: 'hyperparameters: DNABERT (Zhou et al., 2024) variants undergo full-model fine-tuning, while Nucleotide Transformer
+      (NT) (Dalla-Torre et al., 2023) variants and METAGENE-1 are fine-tuned using low-rank adapters (LoRA) (Hu et al., 2021).'
+  - step: 2
+    tool: read table (scope 2501.02045)
+    input: appendix Table 6 LoRA settings
+    yields: LoRA rank 8, alpha 16, dropout 0.1, modules query/key/value/dense
+    doc_id: '2501.02045'
+    chunk_ids: *id166
+    asset_ids: *id167
+    section_ids: *id168
+    section_titles: *id169
+    image_path: images/page_21_table_4.jpg
+    quote: 'Table 6: LoRA Modules query, key, value, dense; LoRA Rank 8; LoRA alpha 16; LoRA Dropout 0.1'
+  - step: 3
+    tool: read table image (scope 2106.09685)
+    input: Table 9 GLUE hyperparameters (HTML garbled)
+    yields: 'RoBERTa-large LoRA: r=8, alpha 16, batch 4 except RTE and STS-B at 8 (base has alpha 8; the dagger variant has
+      batch 4 throughout)'
+    doc_id: '2106.09685'
+    chunk_ids: *id170
+    asset_ids: *id171
+    section_ids: *id172
+    section_titles: *id173
+    image_path: images/page_18_table_0.jpg
+    quote: 'Table 9: RoBERTa large LoRA: r_q = r_v = 8, alpha 16, batch size 4,4,4,4,4,4,8,8 (MNLI, SST-2, MRPC, CoLA, QNLI,
+      QQP, RTE, STS-B)'
+  - step: 4
+    tool: search (scope 2106.09685)
+    input: large models still need parameter updates few-shot
+    yields: 'LoRA App. A / Table 8: RTE GPT-3 few-shot 69.0 vs fine-tuned 85.4; few-shot taken from the GPT-3 paper'
+    doc_id: '2106.09685'
+    chunk_ids: *id174
+    section_ids: *id175
+    section_titles: *id176
+    quote: We take the GPT-3 few-shot result on RTE from the GPT-3 paper (Brown et al., 2020).
+  - step: 5
+    tool: read table (scope 2005.14165)
+    input: SuperGLUE results table, RTE column
+    yields: Fine-tuned BERT-Large 71.7; GPT-3 few-shot 69.0; fine-tuned SOTA 92.5
+    doc_id: '2005.14165'
+    chunk_ids: *id177
+    asset_ids: *id178
+    section_ids: *id179
+    section_titles: *id180
+    image_path: images/page_18_table_2.jpg
+    quote: '2005.14165:tab:p18b2: RTE accuracy: Fine-tuned SOTA 92.5; Fine-tuned BERT-Large 71.7; GPT-3 Few-Shot 69.0'
+  - step: 6
+    tool: read table (scope 1810.04805)
+    input: GLUE test results table
+    yields: 'RTE (2.5k): BERT-Large 70.1, BERT-Base 66.4'
+    doc_id: '1810.04805'
+    chunk_ids: *id181
+    asset_ids: *id182
+    section_ids: *id183
+    section_titles: *id184
+    image_path: images/page_5_table_0.jpg
+    quote: 'Table 1: RTE (2.5k training examples): BERT_BASE 66.4, BERT_LARGE 70.1'
+  shortcut_check:
+    hits: 58
+    quick_items: 22
+    quick_tokens: 9997
+    steps:
+    - step: METAGENE-1 Table 6 rank 8 alpha 16
+      needle: lora rank 8 lora α 16
+      hit_rank: null
+      in_quick: false
+    - step: LoRA Table 9 RoBERTa-large batch
+      needle: roberta large lora batch size 4 4 4 4 4 4 8 8
+      hit_rank: null
+      in_quick: false
+    - step: LoRA Table 8 RTE
+      needle: gpt-3 fine-tuned 89.5 85.4
+      hit_rank: null
+      in_quick: false
+    - step: GPT-3 SuperGLUE BERT-Large RTE (final)
+      needle: fine-tuned bert-large 69.0 77.4 83.6 75.7 70.6 71.7
+      hit_rank: null
+      in_quick: false
+    - step: BERT Table 1 RTE (final)
+      needle: 60.5 86.5 89.3 70.1
+      hit_rank: null
+      in_quick: false
+- id: L04
+  type: complex
+  chain: true
+  category: L-dead end in the middle forces a detour (plus a backbone trap)
+  domains:
+  - immunology
+  - retrieval
+  question: A review of machine-learning models for T-cell-receptor binding prediction describes a BERT-based TCR model and
+    the size of the set it was pre-trained on, and a later TCR language model in the collection benchmarks itself against
+    that BERT-based model. (a) How many sequences was the BERT-based model pre-trained on, and how does its depth and width
+    (layers, heads per layer, embedding size) compare with the later model? (b) The later model sets the temperature of its
+    contrastive loss by following an NLP sentence-embedding method that needed nothing but dropout noise to make its positive
+    views. What temperature does it use, and is that NLP method's own paper in the collection? (c) Among the retrieval papers
+    in the collection that report zero-shot BEIR nDCG@10 for that NLP method, take the one that runs it with a BERT-base backbone.
+    On which single BEIR dataset does the method beat BM25 in that table, and what are the two scores? (d) On that same dataset,
+    what nDCG@10 does the zero-shot retriever that embeds an LLM-written hypothetical document reach, and what BM25 figure
+    does that paper print beside it? (e) In the BEIR table of the paper that introduced the contrastive encoder this hypothetical-document
+    method builds on, after fine-tuning on MS MARCO, which system is best on that dataset, with what score, and is that system's
+    paper in the collection?
+  gold_docs:
+  - '2312.16594'
+  - '2406.06397'
+  - '2212.03533'
+  - '2212.10496'
+  - '2112.09118'
+  cites: []
+  gold_sections:
+  - doc_id: '2312.16594'
+    section_id: s4.3.1
+    title: Language models for TCR specificity prediction
+  - doc_id: '2406.06397'
+    section_id: s_u16
+    title: 'Appendix C: Effects of different position embedding methods'
+  - doc_id: '2406.06397'
+    section_id: s2
+    title: Procedure
+  - doc_id: '2212.03533'
+    section_id: s5.3
+    title: Results on BEIR benchmark
+  - doc_id: '2212.10496'
+    section_id: s4.2
+    title: Web Search
+  - doc_id: '2112.09118'
+    section_id: s4.3
+    title: Results
+  min_sections: 6
+  must_include:
+  - TCR-BERT was pre-trained on 88,403 TCR alpha and beta sequences / 88,403
+  - TCR-BERT has 12 layers, 12 heads, 768 dimensions vs SCEPTR's 3 layers, 8 heads, 64 dimensions
+  - temperature 0.05, following SimCSE (Gao et al.)
+  - SimCSE's paper is not in the collection; the BERT-base results are in E5's Table 1
+  - SimCSE beats BM25 only on ArguAna, 38.3 vs 31.5
+  - HyDE reaches 46.6 on ArguAna, printing BM25 as 39.7
+  - Gen-Q is best on ArguAna with 49.3 (fine-tuned Contriever 44.6); Gen-Q's paper is not in the collection
+  must_not_include: []
+  evidence:
+  - point: TCR-BERT was pre-trained on 88,403 TCR alpha and beta sequences / 88,403
+    role: step
+    weight: 1
+    doc_id: '2312.16594'
+    quote: For example, TCR-BERT [27] is a BERT-based model that was pre-trained on a dataset of 88,403 TCRα and TCRβ sequences
+      using a masked token prediction task.
+    chunk_ids: &id185
+    - 2312.16594#s4.3.1#0
+    section_ids: &id186
+    - s4.3.1
+    section_titles: &id187
+    - Language models for TCR specificity prediction
+  - point: TCR-BERT has 12 layers, 12 heads, 768 dimensions vs SCEPTR's 3 layers, 8 heads, 64 dimensions
+    role: step
+    weight: 1
+    doc_id: '2406.06397'
+    quote: As TCR-BERT is a substantially deeper model (12 self-attention layers, 12 heads each, embedding dimensionality
+      768), it might be partially able to internally un-learn the left-alignedness of the position information.
+    chunk_ids: &id188
+    - 2406.06397#s_u16#1
+    section_ids: &id189
+    - s_u16
+    section_titles: &id190
+    - 'Appendix C: Effects of different position embedding methods'
+  - point: temperature 0.05, following SimCSE (Gao et al.)
+    role: step
+    weight: 1
+    doc_id: '2406.06397'
+    quote: bf {r} _ {p (k)} / \tau}}{\sum_ {n \in N (k)} e ^ {\mathbf {r} _ {k} ^ {\top} \mathbf {r} _ {n} / \tau}}\tag{4}$$
+      Here, $\tau$ is a temperature hyper-parameter which we set to 0.05 during training, following previous literature [52].
+    chunk_ids: &id191
+    - 2406.06397#s2#2
+    section_ids: &id192
+    - s2
+    section_titles: &id193
+    - Procedure
+  - point: SimCSE's paper is not in the collection; the BERT-base results are in E5's Table 1
+    role: step
+    weight: 1
+    doc_id: '2212.03533'
+    quote: For SimCSE, we report results with $\mathrm{BERT}_{\mathrm{base}}$ .
+    chunk_ids: &id194
+    - 2212.03533#s5.3#0
+    section_ids: &id195
+    - s5.3
+    section_titles: &id196
+    - Results on BEIR benchmark
+  - point: SimCSE beats BM25 only on ArguAna, 38.3 vs 31.5
+    role: step
+    weight: 2
+    doc_id: '2212.03533'
+    quote: 'Table 1: ArguAna: BM25 31.5, SimCSE 38.3 (the only dataset where SimCSE beats BM25)'
+    chunk_ids: &id197 []
+    section_ids: &id199
+    - s5.3
+    section_titles: &id200
+    - Results on BEIR benchmark
+    asset_ids: &id198
+    - 2212.03533:tab1
+  - point: HyDE reaches 46.6 on ArguAna, printing BM25 as 39.7
+    role: final
+    weight: 2
+    doc_id: '2212.10496'
+    quote: 'Table 1: Arguana nDCG@10: BM25 39.7, Contriever 37.9, HyDE 46.6; ContrieverFT 44.6'
+    chunk_ids: &id201 []
+    section_ids: &id203
+    - s4.2
+    section_titles: &id204
+    - Web Search
+    asset_ids: &id202
+    - 2212.10496:tab1
+  - point: Gen-Q is best on ArguAna with 49.3 (fine-tuned Contriever 44.6); Gen-Q's paper is not in the collection
+    role: final
+    weight: 3
+    doc_id: '2112.09118'
+    quote: 'Table 2: ArguAna row: BM25 31.5, BM25+CE 31.1, DPR 17.5, ANCE 41.5, TAS-B 42.9, Gen-Q 49.3, ColBERT 23.3, Splade
+      v2 47.9, Ours 44.6, Ours+CE 41.3'
+    chunk_ids: &id205 []
+    section_ids: &id207
+    - s4.3
+    section_titles: &id208
+    - Results
+    asset_ids: &id206
+    - 2112.09118:tab2
+  reference_answer: '(a) TCR-BERT was pre-trained on 88,403 TCR alpha and beta sequences; it has 12 self-attention layers
+    with 12 heads each and 768-dimensional embeddings, against SCEPTR''s 3 layers of 8 heads at 64 dimensions (feed-forward
+    256). (b) SCEPTR uses temperature 0.05, following Gao et al. (SimCSE); SimCSE''s own paper is not in the collection. (c)
+    E5''s Table 1 runs SimCSE with BERT-base: it beats BM25 only on ArguAna, 38.3 vs 31.5 (Contriever''s Table 11 uses RoBERTa-large
+    instead). (d) HyDE reaches 46.6 nDCG@10 on ArguAna and prints BM25 there as 39.7, not 31.5. (e) In Contriever''s fine-tuned
+    BEIR table, Gen-Q is best on ArguAna with 49.3 (Splade v2 47.9, fine-tuned Contriever 44.6); Gen-Q''s paper is not in
+    the collection.'
+  needs_image: true
+  min_rounds: 7
+  points_step: 6
+  points_final: 5
+  forbidden:
+  - Contriever's Table 11 (RoBERTa-large SimCSE) as the source
+  - Quora as a SimCSE win
+  - an invented SimCSE paper in the collection
+  gold_chain:
+  - step: 1
+    tool: search
+    input: BERT-based TCR model pre-trained review
+    yields: TCR-BERT pre-trained on 88,403 TCR alpha and beta sequences
+    doc_id: '2312.16594'
+    chunk_ids: *id185
+    section_ids: *id186
+    section_titles: *id187
+    quote: For example, TCR-BERT [27] is a BERT-based model that was pre-trained on a dataset of 88,403 TCRα and TCRβ sequences
+      using a masked token prediction task.
+  - step: 2
+    tool: search
+    input: TCR-BERT layers heads embedding (later model)
+    yields: 'SCEPTR App. C: TCR-BERT 12 layers x 12 heads x 768; SCEPTR 3 layers x 8 heads, 64-dim'
+    doc_id: '2406.06397'
+    chunk_ids: *id188
+    section_ids: *id189
+    section_titles: *id190
+    quote: As TCR-BERT is a substantially deeper model (12 self-attention layers, 12 heads each, embedding dimensionality
+      768), it might be partially able to internally un-learn the left-alignedness of the position information.
+  - step: 3
+    tool: read (scope 2406.06397)
+    input: contrastive loss temperature
+    yields: tau = 0.05 following Gao et al. [52] (SimCSE), dropout-only views
+    doc_id: '2406.06397'
+    chunk_ids: *id191
+    section_ids: *id192
+    section_titles: *id193
+    quote: bf {r} _ {p (k)} / \tau}}{\sum_ {n \in N (k)} e ^ {\mathbf {r} _ {k} ^ {\top} \mathbf {r} _ {n} / \tau}}\tag{4}$$
+      Here, $\tau$ is a temperature hyper-parameter which we set to 0.05 during training, following previous literature [52].
+  - step: 4
+    tool: search (dead end + detour)
+    input: SimCSE BEIR
+    yields: 'no SimCSE paper in the library; E5 Table 1 reports SimCSE with BERT-base (Contriever Table 11 uses RoBERTa-large:
+      trap)'
+    doc_id: '2212.03533'
+    chunk_ids: *id194
+    section_ids: *id195
+    section_titles: *id196
+    quote: For SimCSE, we report results with $\mathrm{BERT}_{\mathrm{base}}$ .
+  - step: 5
+    tool: read table (scope 2212.03533)
+    input: E5 Table 1, SimCSE vs BM25
+    yields: 'SimCSE beats BM25 only on ArguAna: 38.3 vs 31.5'
+    doc_id: '2212.03533'
+    chunk_ids: *id197
+    asset_ids: *id198
+    section_ids: *id199
+    section_titles: *id200
+    image_path: images/page_5_table_1.jpg
+    quote: 'Table 1: ArguAna: BM25 31.5, SimCSE 38.3 (the only dataset where SimCSE beats BM25)'
+  - step: 6
+    tool: search (scope 2212.10496) + read table
+    input: HyDE ArguAna nDCG@10
+    yields: HyDE 46.6, BM25 39.7, Contriever 37.9 (caption mislabelled as DL19/20)
+    doc_id: '2212.10496'
+    chunk_ids: *id201
+    asset_ids: *id202
+    section_ids: *id203
+    section_titles: *id204
+    image_path: images/page_4_table_2.jpg
+    quote: 'Table 1: Arguana nDCG@10: BM25 39.7, Contriever 37.9, HyDE 46.6; ContrieverFT 44.6'
+  - step: 7
+    tool: read table (scope 2112.09118)
+    input: Contriever BEIR fine-tuned table, ArguAna row
+    yields: Gen-Q 49.3 best; Contriever FT 44.6; Splade v2 47.9; BM25 31.5
+    doc_id: '2112.09118'
+    chunk_ids: *id205
+    asset_ids: *id206
+    section_ids: *id207
+    section_titles: *id208
+    image_path: images/page_7_table_2.jpg
+    quote: 'Table 2: ArguAna row: BM25 31.5, BM25+CE 31.1, DPR 17.5, ANCE 41.5, TAS-B 42.9, Gen-Q 49.3, ColBERT 23.3, Splade
+      v2 47.9, Ours 44.6, Ours+CE 41.3'
+  shortcut_check:
+    hits: 47
+    quick_items: 13
+    quick_tokens: 9971
+    steps:
+    - step: Review TCR-BERT 88,403
+      needle: 88,403
+      hit_rank: 25
+      in_quick: false
+    - step: SCEPTR App. C TCR-BERT size
+      needle: 12 self-attention layers, 12 heads each
+      hit_rank: 13
+      in_quick: false
+    - step: SCEPTR tau 0.05
+      needle: which we set to 0.05 during training
+      hit_rank: 13
+      in_quick: false
+    - step: E5 Table 1 ArguAna SimCSE 38.3
+      needle: arguana 31.5 38.3 45.9
+      hit_rank: null
+      in_quick: false
+    - step: HyDE ArguAna 46.6 (final)
+      needle: hyde 69.1 46.6
+      hit_rank: null
+      in_quick: false
+    - step: Contriever ArguAna Gen-Q 49.3 (final)
+      needle: arguana 31.5 31.1 17.5 41.5 42.9 49.3
+      hit_rank: 5
+      in_quick: false

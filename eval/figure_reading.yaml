@@ -1,0 +1,151 @@
+# Figure-reading test: 8 images, questions with the answer fixed from the page image or paper text BEFORE asking.
+# kind: value (number, tolerance tol in the same unit) | text (all of `must` must appear) | absent (answer is not in
+# the image; right = the model says so).
+images:
+  - id: C1
+    kind: chart (grouped bars, 3 panels)
+    asset: PMC6883579:fig  # Kraken 2 paper, Fig. 2
+    path: data/mineru/PMC6883579/images/page_2_chart_2.jpg
+    pdf: data/pdfs/PMC6883579.pdf
+    questions:
+      - q: "In panel a, what is the processing speed of Kraken 2, in Mreads/min?"
+        type: value
+        truth: 93        # text: "over 93 million reads per minute"
+        tol: 5
+      - q: "In panel a, what is the memory usage of Kraken 1, in GB?"
+        type: value
+        truth: 69        # read from the bar (gridline 60-80, bar ~69)
+        tol: 4
+      - q: "In panel c, which classifier has the highest viral genus sensitivity, and roughly what is it?"
+        type: text
+        must: ["Kaiju"]
+        truth: "Kaiju, about 78%"
+      - q: "How many threads were used to measure the processing speed?"
+        type: absent
+        truth: "not in the image (the text says 16 threads)"
+  - id: C2
+    kind: chart (line chart)
+    asset: 2401.18059:fig3
+    path: data/mineru/2401.18059/images/page_5_chart_2.jpg
+    pdf: data/pdfs/2401.18059.pdf
+    questions:
+      - q: "At what context length does the collapsed tree reach its highest F1, and what is that F1?"
+        type: value
+        truth: 2000      # peak at 2000, F1 ~59
+        tol: 0
+        also: {value: 59, tol: 1}
+      - q: "What F1 does tree traversal reach at context length 2000?"
+        type: value
+        truth: 58
+        tol: 1
+      - q: "Which language model was used to produce these F1 scores?"
+        type: absent
+        truth: "not in the image (the caption says UnifiedQA)"
+  - id: C3
+    kind: chart (small bar histogram, 280 px)
+    asset: 2401.18059:fig7
+    path: data/mineru/2401.18059/images/page_21_chart_3.jpg
+    pdf: data/pdfs/2401.18059.pdf
+    questions:
+      - q: "What percentage of nodes retrieved by SBERT come from Layer 0?"
+        type: value
+        truth: 81.51     # Table 20
+        tol: 2
+      - q: "What percentage of nodes retrieved by DPR come from Layer 1?"
+        type: value
+        truth: 21.88     # Table 19
+        tol: 2
+      - q: "What percentage of nodes retrieved by BM25 come from Layer 3?"
+        type: absent
+        truth: "not in the image (only layers 0-2 are shown; Qasper has no layer 3)"
+  - id: D1
+    kind: diagram (architecture)
+    asset: 1706.03762:fig1
+    path: data/mineru/1706.03762/images/page_2_image_0.jpg
+    pdf: data/pdfs/1706.03762.pdf
+    questions:
+      - q: "How many multi-head attention blocks are in one decoder layer, and which one is masked?"
+        type: text
+        must: ["2|two", "first|bottom|lower|masked multi-head"]
+        truth: "two; the first (bottom) one is masked"
+      - q: "What comes directly before the softmax at the output?"
+        type: text
+        must: ["linear"]
+        truth: "Linear"
+      - q: "How many layers N does the encoder stack have?"
+        type: absent
+        truth: "not in the image (it says N×; the text says N = 6)"
+  - id: D2
+    kind: diagram (tree / process)
+    asset: 2401.18059:fig1
+    path: data/mineru/2401.18059/images/page_1_image_1.jpg
+    pdf: data/pdfs/2401.18059.pdf
+    questions:
+      - q: "Which child nodes does node 8 summarize?"
+        type: text
+        must: ["2", "3"]
+        truth: "nodes 2 and 3"
+      - q: "Which nodes form the root layer of the RAPTOR tree shown?"
+        type: text
+        must: ["9", "10"]
+        truth: "9 and 10"
+      - q: "Which clustering algorithm is used to group the chunks?"
+        type: absent
+        truth: "not in the image (the text says Gaussian mixture models)"
+  - id: T1
+    kind: table image, parsed badly by MinerU (bracketed blocks garbled)
+    asset: 1512.03385:tab1
+    path: data/mineru/1512.03385/images/page_4_table_0.jpg
+    pdf: data/pdfs/1512.03385.pdf
+    questions:
+      - q: "How many blocks are stacked in conv4_x of the 101-layer network?"
+        type: value
+        truth: 23
+        tol: 0
+      - q: "What are the three layers of the conv3_x block in the 50-layer network?"
+        type: text
+        must: ["1×1, 128|1x1, 128|1x1,128|1×1,128", "3×3, 128|3x3, 128|3x3,128|3×3,128", "512"]
+        truth: "1×1, 128; 3×3, 128; 1×1, 512"
+      - q: "How many FLOPs does the 152-layer network have?"
+        type: value
+        truth: 11.3      # ×10^9
+        tol: 0
+      - q: "What is the top-1 error of the 152-layer network?"
+        type: absent
+        truth: "not in the image (Table 1 gives no errors)"
+  - id: T2
+    kind: table image (large, sparse)
+    asset: 1706.03762:tab3
+    path: data/mineru/1706.03762/images/page_8_table_1.jpg
+    pdf: data/pdfs/1706.03762.pdf
+    questions:
+      - q: "In row group (A), which number of heads h gives the best dev BLEU, and what is that BLEU?"
+        type: value
+        truth: 16        # h=16, BLEU 25.8 (ties with base)
+        tol: 0
+        also: {value: 25.8, tol: 0}
+      - q: "What dev perplexity and how many parameters does the model with d_model = 1024 in group (C) have?"
+        type: value
+        truth: 4.66
+        tol: 0
+        also: {value: 168, tol: 0}
+      - q: "How long did the big model take to train, in hours?"
+        type: absent
+        truth: "not in the image (it shows 300K steps; the text says 3.5 days)"
+  - id: T3
+    kind: table image (clean)
+    asset: 2401.18059:tab2
+    path: data/mineru/2401.18059/images/page_7_table_2.jpg
+    pdf: data/pdfs/2401.18059.pdf
+    questions:
+      - q: "What QASPER answer F1 does BM25 reach without RAPTOR?"
+        type: value
+        truth: 26.47
+        tol: 0
+      - q: "By how many points does RAPTOR raise DPR's QuALITY accuracy?"
+        type: value
+        truth: 1.6       # 54.7 - 53.1
+        tol: 0.05
+      - q: "What is the QuALITY accuracy of RAPTOR with GPT-4?"
+        type: absent
+        truth: "not in the image (the table uses UnifiedQA-3B; GPT-4 results are in another table)"
