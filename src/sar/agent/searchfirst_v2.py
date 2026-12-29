@@ -34,7 +34,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field, create_model
 
 from sar.agent.graph import (
-    ROOT, _commandments_text, _last_id, _ledger_view, _merge_ledger, _structured, load_commandments,
+    ROOT, _commandments_text, _last_id, _ledger_view, _merge_ledger, load_commandments,
     strip_trailing_citations,
 )
 from sar.agent.graph_tools import NEIGHBOR_EDGES, GraphTools, KConfig, dynamic_k
@@ -1311,7 +1311,7 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
                   + "".join(f"\n## outline returned (complete)\n\n````text\n{v}\n````\n" for v in views)
                   + (f"\n## new leads ({len(leads)})\n\n" + "".join(f"- {x['ref']} ({x.get('kind')}, {x.get('tokens')} tok)\n"
                                                                       for x in leads) if leads else "")
-                  + (f"\n## over budget\n\n" + "".join(f"- {x}\n" for x in over) if over else ""))
+                  + ("\n## over budget\n\n" + "".join(f"- {x}\n" for x in over) if over else ""))
         out = {"hits": hits, "n_hits": nh, "seen": state["seen"] + [x["ref"] for x in hits], "expansions": n_exp,
                "ledger_tokens": used, "finish": ending, "queries": [] if done else queries, "views": views,
                "rechecked": state["rechecked"] or recheck, "notebook": nb, "outlined": outlined, "guarded": state.get("guarded", False) or guarded,
@@ -1454,7 +1454,7 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
             return [text0] + [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + _image_b64(x, px)}}
                               for x in paths]
 
-        content = content_for(stages[0][1])
+        _content = content_for(stages[0][1])
         valid = {e["id"] for e in led}
         comp_sys = SystemMessage(f"{COMPOSER_ROLE}\n\nCommandments (always follow):\n{_commandments_text(cmds)}")
 

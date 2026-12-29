@@ -1,0 +1,3 @@
+# false positives, checked 2026-12-29: a dummy key in a test fixture and a truncated query in a demo report
+808e2dd43ab79549c867515c130a406852e4396f:tests/test_openrouter.py:generic-api-key:14
+34a8efcb8d338444bfe07e03002a1808967ff121:reports/retrieval_demo.md:generic-api-key:96

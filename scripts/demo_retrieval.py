@@ -53,7 +53,7 @@ def main():
             agg["recall"].append(recall)
         if c["type"] == "negative":
             agg["neg"] += 1
-            ok = (not ev.answerable) or (not present)
+            _ok = (not ev.answerable) or (not present)
             agg["neg_ok"] += int(not ev.answerable)
         md.append(f"| {c['id']} | {c['type']} | {ev.intent.value} | {', '.join(sorted(found))[:60]} | "
                   f"{'' if recall is None else f'{recall:.2f}'} | {ev.answerable} | {len(ev.items)} | {ev.tokens} | {ms} |")

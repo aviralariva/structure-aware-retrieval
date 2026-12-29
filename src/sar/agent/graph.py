@@ -182,7 +182,7 @@ def build_graph(corpus: Corpus, llm, composer_llm=None, summarizer: Summarizer |
             f"Question: {state['question']}\n\nPlan ({plan.strategy}):\n" +
             "\n".join(f"- {q}" for q in plan.sub_questions) +
             (f"\nTarget papers: {', '.join(plan.target_papers)}" if plan.target_papers else "") +
-            (f"\nNeeds image: yes" if plan.needs_image else "") + (f"\nNotes: {plan.notes}" if plan.notes else "") +
+            ("\nNeeds image: yes" if plan.needs_image else "") + (f"\nNotes: {plan.notes}" if plan.notes else "") +
             f"\n\nContext budget for evidence: {state['budget']['context_tokens']} tokens.")
         return {"plan": plan.model_dump(), "messages": [kick], "rounds": 0, "tool_calls": 0, "ledger_tokens": 0,
                 "verified": not verify,

@@ -208,7 +208,7 @@ def main():
         md.append("")
         if var:
             gs = GROUPS[n]
-            md += [f"**Where the variance comes from** (eta²: share of variance explained by each grouping; 1 = fully explained)", "",
+            md += ["**Where the variance comes from** (eta²: share of variance explained by each grouping; 1 = fully explained)", "",
                    "| field | CV | " + " | ".join(gs) + " |", "|---|---:|" + "---:|" * len(gs)]
             for f, row in sorted(var.items(), key=lambda kv: -(kv[1].get("cv") or 0)):
                 md.append(f"| {f} | {fmt(row.get('cv'))} | " + " | ".join(fmt(row.get(g)) for g in gs) + " |")

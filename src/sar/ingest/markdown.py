@@ -79,7 +79,6 @@ def build_doc(path: Path, doc_id: str | None = None) -> dict[str, list[dict]]:
     cur = {"section_id": "front", "title": "Front", "depth": 1, "parent_id": None, "ancestor_ids": [], "path": [0],
            "lines": [], "metadata": {}}
     order = 0
-    blocks: list[tuple[dict, list[str]]] = []
     secs: list[dict] = []
 
     def open_section(depth: int, text: str, attrs: dict):

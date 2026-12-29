@@ -93,7 +93,7 @@ def main():
                 continue
             rows, sc = analyse(c)
             fin = c.get("final") or {}
-            llm = c.get("llm_calls") or []
+            _llm = c.get("llm_calls") or []
             summ.setdefault(run, {})[cid] = {
                 "found": sum(r["stage"] == "found" for r in rows), "n": len(rows),
                 "found_fair": sum(r["stage"] == "found" for r in rows if not r["unfair"]),

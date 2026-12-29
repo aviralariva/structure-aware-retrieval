@@ -3,13 +3,12 @@ works on its records unchanged; metadata is inherited; an enforced access filter
 from pathlib import Path
 
 import pytest
-from langchain_core.messages import AIMessage
 
 from sar.agent.graph_tools import GraphTools
 from sar.agent.nodestore import TreeStore
 from sar.agent.searchfirst_tools import Toolbox, table_snippet, table_rows_of
 from sar.ingest.markdown import build_folder
-from sar.retrieval.filters import FilterError, Schema, evaluate, validate
+from sar.retrieval.filters import FilterError, evaluate, validate
 from sar.retrieval.index import Corpus
 from sar.retrieval.ops import Summarizer, search_chunks
 from sar.retrieval.spec import Mix, Scope
@@ -112,7 +111,7 @@ def test_v3_agent_runs_on_markdown_with_enforced_access(corpus):
     assert "64000" not in seen and "CFO" not in seen and "access_group" not in seen
     # control: without the access rule the same run does reach the salary section, so the check above is not empty
     llm0 = _Flex(script=[], seen=[])
-    out0 = research(build_searchfirst_v2(corpus, llm0, settings=s, roles=r),
+    research(build_searchfirst_v2(corpus, llm0, settings=s, roles=r),
                     "How many days of annual leave do staff get, what are the salary bands and who approves "
                     "Band B exceptions?", context_tokens=6000)
     seen0 = " ".join(str(m.content) for call in llm0.seen for m in call)

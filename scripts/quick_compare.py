@@ -6,7 +6,7 @@ Scores are the runs' own (same scorer as the full passes). For a point quick mod
   not_in_evidence  it was a hit but not among the evidence passed to the answer (cut by the 10k quick budget)
   left_out       it was in the evidence; the answer does not contain it (scorer overlap >= 0.4: 'near', check by hand)
 """
-import json, pathlib, statistics as st, sys
+import json, pathlib, statistics as st
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 E = ROOT / "reports/eval"
 SETS = {

@@ -32,3 +32,14 @@ packages = ["src/sar"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+markers = ["needs_library: needs the locally built paper library (data/store/records); skipped on a clean checkout"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = ["reports"]
+
+[tool.ruff.lint]
+# modest: syntax errors, undefined names and real pyflakes findings; style is left alone
+select = ["E9", "F"]
+ignore = ["E731", "E741"]

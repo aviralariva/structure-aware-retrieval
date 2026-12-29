@@ -2,7 +2,7 @@
 Variants: a first 420 chars, b today's word-based sentences, c sentences by meaning (local Qwen embedding),
 d word + meaning combined, e best 2-3 sentence window (combined score), f full text for top-5 hits.
 """
-import glob, json, math, re, sys, time
+import glob, json, re, sys, time
 from pathlib import Path
 import numpy as np, yaml
 
