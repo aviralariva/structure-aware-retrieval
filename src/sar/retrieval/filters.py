@@ -225,3 +225,84 @@ def conj(*exprs: dict | None) -> dict | None:
 
 def key(expr: dict | None) -> str:
     return json.dumps(expr, sort_keys=True)
+
+
+# ---------------------------------------------------------------- the model's side
+MODEL_OPS = ("is", "one_of", "from", "to")
+
+
+def condition_model(schema: Schema):
+    """A pydantic model for one filter condition the model may set: a field from the schema (enforced fields are
+    never offered), an operator and a value as text. Flat on purpose: small models fill flat objects reliably."""
+    from typing import Literal
+
+    from pydantic import BaseModel, Field, create_model
+    names = tuple(f.name for f in schema.model_fields()) or ("doc_id",)
+
+    class _Cond(BaseModel):
+        op: Literal[MODEL_OPS] = Field(description="is = equals; one_of = any of a comma-separated list; "
+                                                   "from / to = at least / at most (numbers)")
+        value: str = Field(description="the value; for one_of a comma-separated list")
+    return create_model("FilterCondition", __base__=_Cond,
+                        field=(Literal[names], Field(description="metadata field, from the list in the instructions")))
+
+
+def _typed(f: FieldSpec | None, v: str):
+    v = v.strip()
+    if f and f.type == "int":
+        return int(v)
+    return v
+
+
+def conditions_to_expr(conds: list, schema: Schema) -> tuple[dict | None, list[str]]:
+    """The model's conditions as one validated expression (all must hold), and a note per condition dropped."""
+    parts, dropped = [], []
+    for c in conds or []:
+        c = c if isinstance(c, dict) else c.model_dump()
+        name, op, val = c.get("field"), c.get("op"), str(c.get("value", ""))
+        f = schema.fields.get(name)
+        try:
+            if op == "is":
+                e = {"field": name, "eq": _typed(f, val)}
+            elif op == "one_of":
+                e = {"field": name, "in": [_typed(f, x) for x in val.split(",") if x.strip()]}
+            elif op in ("from", "to"):
+                x = _typed(f, val)
+                e = {"field": name, "range": [x, None] if op == "from" else [None, x]}
+            else:
+                raise FilterError(f"unknown operator {op!r}")
+            parts.append(validate(e, schema))
+        except (FilterError, ValueError) as ex:
+            dropped.append(f"filter {name} {op} {val!r} dropped: {ex}")
+    return (conj(*parts) if parts else None), dropped
+
+
+def relaxations(expr: dict | None) -> list[dict | None]:
+    """Weaker versions of an 'and' of conditions, dropping the last condition each step, ending with no filter.
+    Only the model's own filter is relaxed: enforced filters live in Corpus.restrict and are never touched."""
+    if not expr:
+        return []
+    parts = list(expr["and"]) if "and" in expr else [expr]
+    return [conj(*parts[:i]) if i else None for i in range(len(parts) - 1, -1, -1)]
+
+
+def describe_expr(expr: dict | None) -> str:
+    """A short readable form for notes, e.g. 'year from 2023 and asset_kind is table'."""
+    if not expr:
+        return "no filter"
+    if "and" in expr:
+        return " and ".join(describe_expr(e) for e in expr["and"])
+    if "or" in expr:
+        return "(" + " or ".join(describe_expr(e) for e in expr["or"]) + ")"
+    if "not" in expr:
+        return "not " + describe_expr(expr["not"])
+    n = expr["field"]
+    if "eq" in expr:
+        return f"{n} is {expr['eq']}"
+    if "in" in expr:
+        return f"{n} one of {', '.join(map(str, expr['in']))}"
+    if "range" in expr:
+        lo, hi = expr["range"]
+        return " and ".join(x for x in ((f"{n} from {lo}" if lo is not None else ""),
+                                        (f"{n} to {hi}" if hi is not None else "")) if x) or n
+    return json.dumps(expr)

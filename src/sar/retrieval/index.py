@@ -63,7 +63,7 @@ class BM25:
 
     def scores(self, query: str, allowed: np.ndarray | None = None) -> dict[int, float]:
         out: dict[int, float] = defaultdict(float)
-        for t in set(tokenize(query)):
+        for t in sorted(set(tokenize(query))):          # fixed order: same sums and ties on every run
             idf = self.idf.get(t)
             if idf is None:
                 continue

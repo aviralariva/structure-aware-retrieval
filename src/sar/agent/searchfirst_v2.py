@@ -390,6 +390,18 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
     box = Toolbox(corpus, summarizer or Summarizer(llm))
     store = TreeStore(corpus)
     gt = GraphTools(store, box)
+    # v3 switch schema_filters: the plan may set metadata filters; the fields offered come from the library's schema
+    # (enforced fields are never offered: they are applied by the caller through corpus.restrict)
+    PlanModel, filter_text = SearchPlanV2, ""
+    fschema = getattr(corpus, "schema", None) if S.get("schema_filters", False) else None
+    if fschema is not None and fschema.model_fields():
+        from sar.retrieval.filters import condition_model
+        PlanModel = create_model("SearchPlan", __base__=SearchPlanV2, __doc__=SearchPlan.__doc__, filters=(
+            list[condition_model(fschema)], Field(default_factory=list, max_length=3, description=(
+                "optional metadata filters, all must hold; set one only when the question itself restricts what "
+                "counts (a year, a kind of figure, a part of the paper); leave empty otherwise"))))
+        filter_text = ("\n\nMetadata filters you may set in 'filters' (only when the question restricts what counts; "
+                       "a filter that finds nothing is relaxed step by step):\n" + fschema.describe())
     tables_by_section: dict[tuple[str, str], list[dict]] = {}
     for a_ in corpus.assets:
         if a_.get("kind") == "table" and a_.get("section_id"):
@@ -586,26 +598,27 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
     # ------------------------------------------------------------ plan (as v1, with why)
     def plan(state: V2State):
         q = state["question"]
-        pm = [system("plan"), HumanMessage(f"Question: {q}")]
+        sp = system("plan")
+        pm = [SystemMessage(sp.content + filter_text) if filter_text else sp, HumanMessage(f"Question: {q}")]
         # v3 plan_thinking_tokens: a smaller thinking room for the plan (a looping plan used all 4800 tokens, twice)
         pthink = int(S["plan_thinking_tokens"]) if S.get("plan_thinking_tokens") and think else None
         try:
-            p = scall(_capped(llm, S.get("plan_max_tokens", 800), None), SearchPlanV2, pm, "plan",
+            p = scall(_capped(llm, S.get("plan_max_tokens", 800), None), PlanModel, pm, "plan",
                       est=ntok(pm[0].content) + ntok(q), think_over=pthink)
         except (StreamStop, ValueError) as ex:            # e.g. a misnamed field ("keywords" for "keyphrases"): once more
             if quick.requested():                          # answer now: no plan; the question itself is searched
-                p = SearchPlanV2.model_construct(searches=[], why="(answer now: planning stopped; searching the question)")
+                p = PlanModel.model_construct(searches=[], why="(answer now: planning stopped; searching the question)")
             else:
                 pm2 = pm + [HumanMessage(f"Your last output failed: {str(ex)[:300]}. Reply again with one JSON object "
                                          "that follows the schema exactly (field names as given).")]
                 try:
-                    p = scall(_capped(llm, S.get("plan_max_tokens", 800), None), SearchPlanV2, pm2, "plan (retry)",
+                    p = scall(_capped(llm, S.get("plan_max_tokens", 800), None), PlanModel, pm2, "plan (retry)",
                               est=ntok(pm[0].content) + ntok(q), think_over=pthink)
                 except (StreamStop, ValueError) as ex2:
                     if not S.get("plan_fallback", False):
                         raise
                     # v3: planning failed twice; the question itself is searched instead of failing the run
-                    p = SearchPlanV2.model_construct(searches=[], why=f"(planning failed: {str(ex2)[:120]}; searching "
+                    p = PlanModel.model_construct(searches=[], why=f"(planning failed: {str(ex2)[:120]}; searching "
                                                                       f"the question itself)")
         an = read_question(corpus, q)
         docs = list(an.doc_ids)
@@ -623,9 +636,16 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
         hints = {"papers": docs[:5], "heading": p.heading.strip(), "kinds": [x for x in p.kinds if x in KINDS],
                  "year_min": p.year_min if explicit_year else None, "year_max": p.year_max if explicit_year else None,
                  "strict": strict, "studied": studied}
+        f_notes: list[str] = []
+        if filter_text:
+            from sar.retrieval.filters import conditions_to_expr, describe_expr
+            fexpr, f_notes = conditions_to_expr(list(getattr(p, "filters", None) or []), fschema)
+            hints["filter"] = fexpr
+            if fexpr:
+                f_notes = [f"plan filter: {describe_expr(fexpr)}"] + f_notes
         texts = list(dict.fromkeys([q] + [x for x in (search_text(s.model_dump(), q) for s in p.searches) if x]))[:5]
-        nb = [{"round": 0, "why": p.why, "calls": [f"plan: papers named {', '.join(short_name(corpus, d) for d in docs) or 'none'}"]}] \
-            if S["notebook"] else []
+        nb = [{"round": 0, "why": p.why, "calls": [f"plan: papers named {', '.join(short_name(corpus, d) for d in docs) or 'none'}"]
+               + f_notes}] if S["notebook"] else []
         bud = dict(state.get("budget") or {})
         if str(S.get("budget", "")) == "auto":
             # ceiling, not a target: what the answer call can hold = context - system - question - answer - images
@@ -739,12 +759,27 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
                 n_assets, asset_kinds = int(S.get("number_tables_n", 3)), ["table"]
         common = dict(heading=h["heading"], year_min=h["year_min"], year_max=h["year_max"], kinds=h["kinds"],
                       n_assets=n_assets, asset_kinds=asset_kinds, studied=h["studied"])
+        if h.get("filter"):
+            common["filter"] = h["filter"]
+        relaxed_note = ""
         free = [q["text"] for q in qs if not q.get("scope")]
         box.pinned = " ".join(q["text"] for q in qs)       # snippets pick sentences by all searches of this round
         leads = []
         if free:
             leads += box.search(free, papers=h["papers"], strict=h["strict"], k=k, n_papers=5 if survey else 0,
                                 exclude=excl, **common)
+            if h.get("filter") and not leads:
+                # the model's filter found nothing: relax it step by step (enforced filters are not in it)
+                from sar.retrieval.filters import describe_expr, relaxations
+                for weaker in relaxations(h["filter"]):
+                    common = {**{k_: v for k_, v in common.items() if k_ != "filter"},
+                              **({"filter": weaker} if weaker else {})}
+                    leads += box.search(free, papers=h["papers"], strict=h["strict"], k=k,
+                                        n_papers=5 if survey else 0, exclude=excl, **common)
+                    if leads:
+                        relaxed_note = (f"filter {describe_expr(h['filter'])} found nothing; searched with "
+                                        f"{describe_expr(weaker)}")
+                        break
         for q in (q for q in qs if q.get("scope")):
             # scoped: exclude only what was read, so a hit shown earlier but skipped can come back
             leads += gt.search([q["text"]], k=max(4, k // 4), scope=q["scope"], exclude=have, n_papers=0, **common)
@@ -794,6 +829,8 @@ def build_searchfirst_v2(corpus: Corpus, llm, composer_llm=None, summarizer: Sum
                     if S["notebook"]:
                         nb = _note(nb, state["rounds"] + 1, "top hits read in full: "
                                    + ", ".join(f"{e['ref']} -> {e['id']}" for e in new))
+        if relaxed_note and S["notebook"]:
+            nb = _note(nb, state["rounds"] + 1, relaxed_note)
         if S["notebook"]:
             papers = len({x["doc_id"] for x in hits})
             nb = _note(nb, state["rounds"] + 1, f"search {' | '.join(q['text'] + (' in ' + ','.join(q['scope']) if q.get('scope') else '') for q in qs)}"

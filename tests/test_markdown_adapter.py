@@ -116,3 +116,61 @@ def test_v3_agent_runs_on_markdown_with_enforced_access(corpus):
                     "Band B exceptions?", context_tokens=6000)
     seen0 = " ".join(str(m.content) for call in llm0.seen for m in call)
     assert "64000" in seen0 or "CFO" in seen0
+
+
+class _FilterPlan:
+    """Scripted model: plans one search with the given filter conditions, then stops."""
+
+    def __init__(self, filters, keyphrases):
+        from tests.test_searchfirst_v3 import _Flex
+        self.filters, self.kp = filters, keyphrases
+        outer = self
+
+        class M(_Flex):
+            def with_structured_output(self, schema, **kw):
+                from langchain_core.runnables import RunnableLambda
+
+                def run(messages):
+                    self.seen.append(messages)
+                    if schema.__name__.startswith("SearchPlan"):
+                        outer.plan_fields = set(schema.model_fields)
+                        return schema(why="plan", searches=[{"subject": "", "keyphrases": outer.kp}], papers=[],
+                                      filters=outer.filters)
+                    return schema(why="enough", found=[], actions=[{"tool": "done"}], done=True)
+                return RunnableLambda(run)
+        self.llm = M(script=[], seen=[])
+
+
+def _run_filters(corpus, filters, keyphrases, question):
+    from sar.agent.graph import research
+    from sar.agent.searchfirst_v2 import build_searchfirst_v2, load_v2
+    s, r = load_v2("config/searchfirst_v3.yaml")
+    s = {**s, "read_abstracts": False, "read_before_search": False, "snippets_are_leads": False,
+         "answer_continue": False, "k": 10, "max_rounds": 1, "top_full": 2, "schema_filters": True}
+    fp = _FilterPlan(filters, keyphrases)
+    out = research(build_searchfirst_v2(corpus, fp.llm, settings=s, roles=r, enforce=PUBLIC), question,
+                   context_tokens=6000)
+    plan_prompt = fp.llm.seen[0][0].content
+    notes = [c for e in out.get("notebook") or [] for c in e.get("calls", [])]
+    return out, plan_prompt, notes, fp
+
+
+def test_plan_filters_from_schema_applied(corpus):
+    out, prompt, notes, fp = _run_filters(corpus, [{"field": "language", "op": "is", "value": "de"}],
+                                          ["Hotel Kilometer"], "Wie werden Hotelkosten erstattet?")
+    assert "filters" in fp.plan_fields and "- language (str, per document)" in prompt
+    assert "access_group" not in prompt                         # enforced: never offered
+    refs = {e["ref"] for e in out["ledger"]}
+    assert refs and all(r.startswith("reisekosten#s1") for r in refs)          # only the German section
+    assert "plan filter: language is de" in notes
+
+
+def test_plan_filter_relaxed_when_empty_and_bad_values_dropped(corpus):
+    out, _, notes, _ = _run_filters(corpus, [{"field": "doc_type", "op": "is", "value": "runbook"},
+                                             {"field": "language", "op": "is", "value": "de"},
+                                             {"field": "language", "op": "is", "value": "fr"}],
+                                    ["rollback"], "How fast must a rollback finish?")
+    assert any("language is 'fr'" in n or "'fr'" in n and "dropped" in n for n in notes)
+    assert any(n.startswith("filter doc_type is runbook and language is de found nothing; searched with "
+                            "doc_type is runbook") for n in notes)
+    assert {e["ref"].split("#")[0] for e in out["ledger"]} == {"deploy"}

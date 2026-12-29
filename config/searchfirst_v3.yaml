@@ -37,6 +37,10 @@ settings:
   table_snippets: false
   table_snippet_chars: 420
   top_full: 0
+  # off by default: the plan may set metadata filters from the library's schema (config/metadata.yaml or
+  # <records>/metadata.yaml); a filter that finds nothing is relaxed step by step, with a note. Enforced fields are
+  # never offered (the caller applies them through enforce=).
+  schema_filters: false
 roles:
   analyse_actions: 'You direct the reading of research papers to answer a question. The search results are shown as a map
     per paper: the sections that hold hits, with their ids, sizes and the hit snippets; other parts are counted, not shown.
