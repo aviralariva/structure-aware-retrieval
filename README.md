@@ -62,3 +62,21 @@ docker run -d -p 6333:6333 -v $PWD/data/qdrant:/qdrant/storage qdrant/qdrant
 python scripts/download_papers.py
 pytest
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+- **lint:** ruff (config in `pyproject.toml`), yamllint (`.yamllint`), hadolint for Dockerfiles
+- **security:** a check that no `.env` file, paper, parsed data, saved run or backup is tracked; gitleaks over the
+  whole history; Trivy filesystem scan (reported, not blocking)
+- **test:** locked install with uv, pytest on Python 3.11 and 3.12. The paper library (`data/store/records`) is not
+  in the repository, so tests marked `needs_library` are skipped with their reason; the rest run on synthetic
+  records and the Markdown sample library in `tests/data/md_sample`. No model server is reachable and no paid
+  evaluation runs in CI.
+- **build:** sdist and wheel, import of the wheel, compile check of the Open WebUI function
+- **container:** build-only check of `deploy/mineru` on `main` (nothing is pushed)
+
+There is no deployment stage yet, as there is no production server.
+
+Locally: `uv sync --extra dev && uv run pytest -q tests`.

@@ -1,0 +1,32 @@
+# Schema of the Markdown sample library: other metadata than research papers.
+fields:
+  department:
+    type: str
+    level: document
+    description: owning department
+    allowed: [hr, engineering, finance]
+    filterable: true
+  language:
+    type: str
+    level: document
+    description: language of the text (a section may override it)
+    allowed: [en, de]
+    filterable: true
+  doc_type:
+    type: str
+    level: document
+    description: kind of document
+    allowed: [policy, runbook, guide]
+    filterable: true
+  version:
+    type: int
+    level: document
+    description: document version
+    range: [1, 100]
+    filterable: true
+  access_group:
+    type: str
+    level: document
+    description: who may read it (set by the caller, never by the model)
+    filterable: false
+    enforced: true

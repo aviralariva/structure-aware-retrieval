@@ -1,0 +1,324 @@
+run	case	i	stage	overlap	in_hits	read	unfair	note	point
+local	X10	0	found	0.9	True	True	False	older code	FourCastNet claims to resolve extreme events such as tropical cyclones and atmospheric rivers
+local	X10	1	found	0.86	True	True	False	older code	FourCastNet forecast the formation, intensification and track of Hurricane Michael
+local	X10	2	found	1.0	False	True	False	older code	FourCastNet was trained on ERA5 from 1979 to 2015
+local	X10	3	found	1.0	True	True	False	older code	the later study removed Category 3-5 tropical cyclones (mslp below 988 hPa) from training
+local	X10	4	found	1.0	True	True	False	older code	noTC forecasts a moderate Category 3 storm instead of Category 5 (false negative)
+local	X10	5	found	1.0	True	True	False	older code	models trained without one basin (noWP, noNA) still generalize across basins
+local	X10	6	found	1.0	True	True	False	older code	gradient-wind balance is not observed within 200 km of the TC center
+local	X11	0	2 not_opened	0.44	True	False	False		Transformers lack inductive biases of CNNs such as translation equivariance and locality
+local	X11	1	found	0.83	True	True	False		large scale training (14M-300M images) trumps inductive bias
+local	X11	2	found	1.0	True	True	False		on JFT subsets ResNets do better at 9M images, ViT better from 90M images
+local	X11	3	found	0.8	True	True	False		CLIP is trained on 400 million image-text pairs
+local	X11	4	found	1.0	True	True	False		CLIP trains 5 ResNets and 3 Vision Transformers
+local	X11	5	found	1.0	True	True	False		CLIP vision transformers are about 3x more compute efficient than CLIP ResNets
+local	X11	6	found	0.62	True	True	False		best CLIP model ViT-L/14 at 336 pixels is state of the art on 21 of 27 datasets
+local	X12	0	found	1.0	True	True	False	answer cut off (cap bug)	Kraken maps each k-mer to the lowest common ancestor (LCA) of genomes containing it
+local	X12	1	2 not_opened	0.0	True	False	False	answer cut off (cap bug)	Kraken classifies 4.1 million reads per minute, 909 times faster than Megablast
+local	X12	2	4 left_out	0.0	True	True	False	answer cut off (cap bug)	Kraken's default database requires 70 GB of memory
+local	X12	3	4 left_out	0.25	True	True	False	answer cut off (cap bug)	Kraken 2 uses a compact hash table mapping minimizers to LCAs
+local	X12	4	4 left_out	0.0	True	True	False	answer cut off (cap bug)	Kraken 2 uses 85% less memory than Kraken 1
+local	X12	5	4 left_out	0.0	True	True	False	answer cut off (cap bug)	Kraken 2 classifies 93 million reads per minute, over 5 times faster than Kraken 1
+local	X12	6	4 left_out	0.33	True	True	False	answer cut off (cap bug)	KrakenUniq counts unique k-mers per taxon with HyperLogLog
+local	X12	7	4 left_out	0.3	True	True	False	answer cut off (cap bug)	unique k-mer counts separate true and false positives better than read counts
+local	X12	8	4 left_out	0.29	True	True	False	answer cut off (cap bug)	Bracken re-estimates species abundance (Bayesian) from Kraken's LCA assignments
+local	X13	0	found	0.86	True	True	False		InstructGPT adds a per-token KL penalty from the SFT model
+local	X13	1	found	1.0	True	True	False		PPO-ptx mixes pretraining gradients into PPO to fix regressions (alignment tax)
+local	X13	2	found	1.0	True	True	False		outputs of the 1.3B PPO-ptx model are preferred to the 175B GPT-3
+local	X13	3	found	0.62	True	True	False		DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning
+local	X13	4	found	0.88	True	True	False		DPO win rate about 61% on TL;DR summarization vs PPO 57%
+local	X13	5	found	0.6	True	True	False		DPO uses beta 0.5 for TL;DR
+local	X13	6	found	0.89	True	True	False		DPO and PPO are also compared under distribution shift on CNN/DailyMail
+local	X14	0	found	1.0	True	True	False		DPR top-20 accuracy on NQ 78.4 vs BM25 59.1
+local	X14	1	found	1.0	True	True	False		DPR top-100 accuracy on NQ 85.4
+local	X14	2	2 not_opened	0.0	True	False	False		unsupervised Contriever recall@100 on NQ 77.1 vs BM25 76.0
+local	X14	3	4 left_out	0.0	True	True	False		fine-tuned Contriever nDCG@10 on BEIR NQ 49.8
+local	X14	4	4 left_out	0.0	True	True	False		unsupervised E5-PT large nDCG@10 on NQ 41.7 vs Contriever 25.4
+local	X14	5	found	1.0	True	True	False		fine-tuned E5 large R@20 on NQ 86.4
+local	X15	0	found	1.0	True	True	False		GraphCast trained on 39 years (1979-2017) of ERA5
+local	X15	1	2 not_opened	0.0	True	False	False		GraphCast makes a 10-day forecast in under 60 seconds on one Cloud TPU v4
+local	X15	2	found	1.0	True	True	False		GraphCast outperforms operational systems on 90% of 1380 verification targets
+local	X15	3	found	1.0	True	True	False		Pangu-Weather trains on 1979-2017, validates on 2019, tests on 2018, 2020, 2021
+local	X15	4	found	0.89	True	True	False		Pangu-Weather inference takes 1,400 ms on a single GPU, more than 10000x faster than IFS
+local	X15	5	found	1.0	True	True	False		FourCastNet trains on 1979-2015 and validates on 2016 and 2017
+local	X15	6	found	1.0	True	True	False		FourCastNet is about 45,000 times faster than NWP
+local	X15	7	found	0.88	True	True	False		FourCastNet takes 7 seconds on four GPUs for a 100-member 24-hour forecast (as reported by Pangu-Weather)
+local	X16	0	found	1.0	True	True	False		about 4% of RAPTOR's summaries contained minor hallucinations
+local	X16	1	found	0.62	True	True	True		RAPTOR tree construction cost scales linearly with document length
+local	X16	2	found	0.89	True	True	False		GraphRAG was evaluated only on two corpora of about 1 million tokens
+local	X16	3	found	1.0	True	True	False		GraphRAG did not compare fabrication rates (e.g. SelfCheckGPT)
+local	X16	4	2 not_opened	0.44	True	False	True		longer chunks need fewer LLM calls but degrade recall
+local	X16	5	found	1.0	True	True	False		Self-RAG can still generate outputs not fully supported by citations
+local	X16	6	found	0.91	True	True	False		longer, more fluent Self-RAG generations have more claims not fully supported by citations
+local	X17	0	found	1.0	True	True	False		antigen escape: partial or complete loss of target antigen expression
+local	X17	1	found	0.8	True	True	False		restricted trafficking and limited tumor infiltration
+local	X17	2	found	0.83	True	True	False		CRS is mediated by IL-6 and treated with tocilizumab and corticosteroids
+local	X17	3	found	0.75	True	True	False		IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS
+local	X17	4	found	0.9	True	True	False		endothelial cells are an important IL-6 source; endothelial activation links CRS with neurotoxicity
+local	X17	5	found	1.0	True	True	False		tocilizumab does not cross the blood-brain barrier, so corticosteroids are used for neurotoxicity
+local	X17	6	found	1.0	True	True	False		exhausted T cells express inhibitory receptors PD-1, CTLA-4, TIM-3, LAG-3
+local	X17	7	found	1.0	True	True	False		CAR-T exhaustion is triggered by co-inhibitory pathways, so checkpoint blockade is combined
+or1	X10	0	found	0.9	True	True	False		FourCastNet claims to resolve extreme events such as tropical cyclones and atmospheric rivers
+or1	X10	1	found	1.0	True	True	False		FourCastNet forecast the formation, intensification and track of Hurricane Michael
+or1	X10	2	2 not_opened	0.0	True	False	False		FourCastNet was trained on ERA5 from 1979 to 2015
+or1	X10	3	found	1.0	True	True	False		the later study removed Category 3-5 tropical cyclones (mslp below 988 hPa) from training
+or1	X10	4	found	0.86	True	True	False		noTC forecasts a moderate Category 3 storm instead of Category 5 (false negative)
+or1	X10	5	found	0.62	True	True	False		models trained without one basin (noWP, noNA) still generalize across basins
+or1	X10	6	2 not_opened	0.0	True	False	False		gradient-wind balance is not observed within 200 km of the TC center
+or1	X11	0	2 not_opened	0.33	True	False	False		Transformers lack inductive biases of CNNs such as translation equivariance and locality
+or1	X11	1	found	0.67	True	True	False		large scale training (14M-300M images) trumps inductive bias
+or1	X11	2	found	0.88	True	True	False		on JFT subsets ResNets do better at 9M images, ViT better from 90M images
+or1	X11	3	found	1.0	True	True	False		CLIP is trained on 400 million image-text pairs
+or1	X11	4	found	1.0	True	True	False		CLIP trains 5 ResNets and 3 Vision Transformers
+or1	X11	5	found	1.0	True	True	False		CLIP vision transformers are about 3x more compute efficient than CLIP ResNets
+or1	X11	6	found	0.62	True	True	False		best CLIP model ViT-L/14 at 336 pixels is state of the art on 21 of 27 datasets
+or1	X12	0	found	1.0	True	True	False		Kraken maps each k-mer to the lowest common ancestor (LCA) of genomes containing it
+or1	X12	1	4 left_out	0.0	True	True	False		Kraken classifies 4.1 million reads per minute, 909 times faster than Megablast
+or1	X12	2	found	1.0	True	True	False		Kraken's default database requires 70 GB of memory
+or1	X12	3	found	1.0	True	True	False		Kraken 2 uses a compact hash table mapping minimizers to LCAs
+or1	X12	4	found	1.0	True	True	False		Kraken 2 uses 85% less memory than Kraken 1
+or1	X12	5	found	1.0	True	True	False		Kraken 2 classifies 93 million reads per minute, over 5 times faster than Kraken 1
+or1	X12	6	found	0.83	True	True	False		KrakenUniq counts unique k-mers per taxon with HyperLogLog
+or1	X12	7	found	0.7	True	False	False		unique k-mer counts separate true and false positives better than read counts
+or1	X12	8	found	1.0	True	True	False		Bracken re-estimates species abundance (Bayesian) from Kraken's LCA assignments
+or1	X13	0	found	1.0	True	True	False		InstructGPT adds a per-token KL penalty from the SFT model
+or1	X13	1	found	1.0	True	True	False		PPO-ptx mixes pretraining gradients into PPO to fix regressions (alignment tax)
+or1	X13	2	found	1.0	True	True	False		outputs of the 1.3B PPO-ptx model are preferred to the 175B GPT-3
+or1	X13	3	found	1.0	True	True	False		DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning
+or1	X13	4	found	1.0	True	True	False		DPO win rate about 61% on TL;DR summarization vs PPO 57%
+or1	X13	5	2 not_opened	0.0	True	False	False		DPO uses beta 0.5 for TL;DR
+or1	X13	6	found	0.89	True	True	False		DPO and PPO are also compared under distribution shift on CNN/DailyMail
+or1	X14	0	found	0.8	True	True	False		DPR top-20 accuracy on NQ 78.4 vs BM25 59.1
+or1	X14	1	found	0.75	True	True	False		DPR top-100 accuracy on NQ 85.4
+or1	X14	2	2 not_opened	0.0	True	False	False		unsupervised Contriever recall@100 on NQ 77.1 vs BM25 76.0
+or1	X14	3	4 left_out	0.0	True	True	False		fine-tuned Contriever nDCG@10 on BEIR NQ 49.8
+or1	X14	4	4 left_out	0.0	True	True	False		unsupervised E5-PT large nDCG@10 on NQ 41.7 vs Contriever 25.4
+or1	X14	5	found	1.0	True	True	False		fine-tuned E5 large R@20 on NQ 86.4
+or1	X15	0	found	1.0	True	True	False		GraphCast trained on 39 years (1979-2017) of ERA5
+or1	X15	1	2 not_opened	0.0	True	False	False		GraphCast makes a 10-day forecast in under 60 seconds on one Cloud TPU v4
+or1	X15	2	found	1.0	True	True	False		GraphCast outperforms operational systems on 90% of 1380 verification targets
+or1	X15	3	2 not_opened	0.0	True	False	False		Pangu-Weather trains on 1979-2017, validates on 2019, tests on 2018, 2020, 2021
+or1	X15	4	2 not_opened	0.0	True	False	False		Pangu-Weather inference takes 1,400 ms on a single GPU, more than 10000x faster than IFS
+or1	X15	5	found	0.67	True	True	False		FourCastNet trains on 1979-2015 and validates on 2016 and 2017
+or1	X15	6	found	1.0	True	True	False		FourCastNet is about 45,000 times faster than NWP
+or1	X15	7	found	0.62	True	True	False		FourCastNet takes 7 seconds on four GPUs for a 100-member 24-hour forecast (as reported by Pangu-Weather)
+or1	X16	0	found	0.83	True	True	False		about 4% of RAPTOR's summaries contained minor hallucinations
+or1	X16	1	4 left_out (near)	0.5	True	True	True		RAPTOR tree construction cost scales linearly with document length
+or1	X16	2	4 left_out (near)	0.56	True	True	False		GraphRAG was evaluated only on two corpora of about 1 million tokens
+or1	X16	3	found	1.0	True	True	False		GraphRAG did not compare fabrication rates (e.g. SelfCheckGPT)
+or1	X16	4	2 not_opened	0.22	True	False	True		longer chunks need fewer LLM calls but degrade recall
+or1	X16	5	found	1.0	True	True	False		Self-RAG can still generate outputs not fully supported by citations
+or1	X16	6	4 left_out (near)	0.45	True	True	False		longer, more fluent Self-RAG generations have more claims not fully supported by citations
+or1	X17	0	found	0.67	True	True	False		antigen escape: partial or complete loss of target antigen expression
+or1	X17	1	found	0.6	True	True	False		restricted trafficking and limited tumor infiltration
+or1	X17	2	found	0.83	True	True	False		CRS is mediated by IL-6 and treated with tocilizumab and corticosteroids
+or1	X17	3	found	0.75	True	True	False		IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS
+or1	X17	4	found	1.0	True	True	False		endothelial cells are an important IL-6 source; endothelial activation links CRS with neurotoxicity
+or1	X17	5	found	1.0	True	True	False		tocilizumab does not cross the blood-brain barrier, so corticosteroids are used for neurotoxicity
+or1	X17	6	found	1.0	True	True	False		exhausted T cells express inhibitory receptors PD-1, CTLA-4, TIM-3, LAG-3
+or1	X17	7	found	0.89	True	True	False		CAR-T exhaustion is triggered by co-inhibitory pathways, so checkpoint blockade is combined
+or1	X18	0	found	1.0	True	True	False		Contriever samples two independent spans (cropping) from a document as a positive pair
+or1	X18	1	2 not_opened	0.0	True	False	False		Contriever: in-batch negatives average 31.9 vs MoCo 30.1 nDCG@10
+or1	X18	2	found	0.9	True	True	False		CLMB augments contig features with Gaussian noise, random mask and random shift
+or1	X18	3	found	1.0	True	True	False		CLMB random mask masks each feature dimension with probability 0.01
+or1	X18	4	found	0.6	True	True	False		CLMB recovers the most near-complete genomes
+or1	X18	5	found	1.0	True	True	False		SCEPTR makes views by dropout noise and censoring residues or whole chains (autocontrastive)
+or1	X18	6	found	1.0	True	True	False		SCEPTR pre-trained on close to a million paired TCRs
+or1	X18	7	found	0.88	True	True	False		ablations show autocontrastive learning is the main factor in SCEPTR's performance
+or1	X19	0	found	1.0	True	True	False		ViT reshapes the image into a sequence of flattened 2D patches; the number of patches is the sequence length
+or1	X19	1	found	1.0	True	True	False		ClimaX variable tokenization: each variable is tokenized separately because datasets have different variables (CMIP6)
+or1	X19	2	found	1.0	True	True	False		ClimaX variable aggregation because sequence length grows with the number of variables (up to 48)
+or1	X19	3	found	1.0	True	True	False		ClimaX extends a standard ViT with 8 attention layers and embedding size 1024
+or1	X19	4	found	1.0	True	True	False		METAGENE-1 uses byte-pair encoding (BPE) instead of fixed-length k-mer tokenization
+or1	X19	5	found	1.0	True	True	False		METAGENE-1 is a decoder-only transformer of about 7 billion parameters (GPT/Llama style)
+or1	X19	6	2 not_opened	0.0	True	False	False		METAGENE-1 is pretrained on over 1.5 trillion base pairs from wastewater
+or1	X20	0	found	0.62	True	True	False		VirFinder uses k-mer frequency features with a lasso-regularised logistic regression
+or1	X20	1	found	0.67	True	True	False		VirFinder trained on genomes sequenced before 1 January 2014 and tested on later ones
+or1	X20	2	2 not_opened	0.0	True	False	False		VirFinder AUROC 0.90-0.93 for assembled contigs over 500 bp
+or1	X20	3	2 not_opened	0.0	True	False	False		VirFinder-based model separated cirrhosis patients with AUROC 0.87 vs 0.77 for VirSorter
+or1	X20	4	2 not_opened	0.2	True	False	False		DeepVirFinder uses a convolutional neural network (convolutional, pooling, fully connected, dropout layers)
+or1	X20	5	found	1.0	True	True	False		DeepVirFinder AUROC 0.9494 vs VirFinder 0.9163 at 500 bp
+or1	X20	6	found	0.71	True	True	False		optimal k-mer length 8 in VirFinder; DeepVirFinder motif length 10
+or1	X21	0	found	1.0	True	True	False		FuXi says GraphCast outperforms HRES in 90% of 2760 variable and lead time combinations
+or1	X21	1	found	0.83	True	False	False		GraphCast itself reports outperforming on 90% of 1380 verification targets
+or1	X21	2	found	0.88	True	True	False		FuXi fine-tunes with a curriculum raising autoregressive steps from 2 to 12, following GraphCast
+or1	X21	3	found	0.83	True	True	False		GraphCast increased autoregressive steps from 1 to 12 (six hours to three days) during training
+or1	X21	4	found	0.71	True	True	False		FuXi pre-trains on one step then fine-tunes, similar to GraphCast
+or1	X21	5	4 left_out	0.25	True	True	False		GraphCast is a graph neural network on a multi-mesh from an icosahedron refined 6 times
+or1	X21	6	found	0.86	True	True	False		FuXi compares ACC and RMSE with ECMWF HRES and GraphCast
+or2	X10	0	found	0.9	True	True	False		FourCastNet claims to resolve extreme events such as tropical cyclones and atmospheric rivers
+or2	X10	1	found	1.0	True	True	False		FourCastNet forecast the formation, intensification and track of Hurricane Michael
+or2	X10	2	found	0.75	True	False	False		FourCastNet was trained on ERA5 from 1979 to 2015
+or2	X10	3	found	1.0	True	True	False		the later study removed Category 3-5 tropical cyclones (mslp below 988 hPa) from training
+or2	X10	4	found	1.0	True	True	False		noTC forecasts a moderate Category 3 storm instead of Category 5 (false negative)
+or2	X10	5	found	0.62	True	True	False		models trained without one basin (noWP, noNA) still generalize across basins
+or2	X10	6	4 left_out	0.0	True	True	False		gradient-wind balance is not observed within 200 km of the TC center
+or2	X11	0	2 not_opened	0.33	True	False	False		Transformers lack inductive biases of CNNs such as translation equivariance and locality
+or2	X11	1	found	0.83	True	True	False		large scale training (14M-300M images) trumps inductive bias
+or2	X11	2	found	0.88	True	True	False		on JFT subsets ResNets do better at 9M images, ViT better from 90M images
+or2	X11	3	found	0.8	True	True	False		CLIP is trained on 400 million image-text pairs
+or2	X11	4	found	1.0	True	True	False		CLIP trains 5 ResNets and 3 Vision Transformers
+or2	X11	5	found	1.0	True	True	False		CLIP vision transformers are about 3x more compute efficient than CLIP ResNets
+or2	X11	6	found	0.62	True	True	False		best CLIP model ViT-L/14 at 336 pixels is state of the art on 21 of 27 datasets
+or2	X12	0	found	1.0	True	True	False		Kraken maps each k-mer to the lowest common ancestor (LCA) of genomes containing it
+or2	X12	1	2 not_opened	0.0	True	False	False		Kraken classifies 4.1 million reads per minute, 909 times faster than Megablast
+or2	X12	2	found	1.0	True	True	False		Kraken's default database requires 70 GB of memory
+or2	X12	3	found	0.75	True	True	False		Kraken 2 uses a compact hash table mapping minimizers to LCAs
+or2	X12	4	found	1.0	True	True	False		Kraken 2 uses 85% less memory than Kraken 1
+or2	X12	5	found	0.88	True	True	False		Kraken 2 classifies 93 million reads per minute, over 5 times faster than Kraken 1
+or2	X12	6	found	0.83	True	True	False		KrakenUniq counts unique k-mers per taxon with HyperLogLog
+or2	X12	7	found	0.8	True	True	False		unique k-mer counts separate true and false positives better than read counts
+or2	X12	8	found	1.0	True	True	False		Bracken re-estimates species abundance (Bayesian) from Kraken's LCA assignments
+or2	X13	0	found	1.0	True	True	False		InstructGPT adds a per-token KL penalty from the SFT model
+or2	X13	1	found	1.0	True	True	False		PPO-ptx mixes pretraining gradients into PPO to fix regressions (alignment tax)
+or2	X13	2	found	1.0	True	True	False		outputs of the 1.3B PPO-ptx model are preferred to the 175B GPT-3
+or2	X13	3	found	0.62	True	True	False		DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning
+or2	X13	4	found	0.88	True	True	False		DPO win rate about 61% on TL;DR summarization vs PPO 57%
+or2	X13	5	found	0.8	True	True	False		DPO uses beta 0.5 for TL;DR
+or2	X13	6	found	0.89	True	True	False		DPO and PPO are also compared under distribution shift on CNN/DailyMail
+or2	X14	0	found	1.0	True	True	False		DPR top-20 accuracy on NQ 78.4 vs BM25 59.1
+or2	X14	1	found	1.0	True	True	False		DPR top-100 accuracy on NQ 85.4
+or2	X14	2	2 not_opened	0.0	True	False	False		unsupervised Contriever recall@100 on NQ 77.1 vs BM25 76.0
+or2	X14	3	found	1.0	True	True	False		fine-tuned Contriever nDCG@10 on BEIR NQ 49.8
+or2	X14	4	found	1.0	True	True	False		unsupervised E5-PT large nDCG@10 on NQ 41.7 vs Contriever 25.4
+or2	X14	5	found	1.0	True	True	False		fine-tuned E5 large R@20 on NQ 86.4
+or2	X15	0	found	1.0	True	True	False		GraphCast trained on 39 years (1979-2017) of ERA5
+or2	X15	1	2 not_opened	0.0	True	False	False		GraphCast makes a 10-day forecast in under 60 seconds on one Cloud TPU v4
+or2	X15	2	2 not_opened	0.0	True	False	False		GraphCast outperforms operational systems on 90% of 1380 verification targets
+or2	X15	3	found	0.75	True	False	False		Pangu-Weather trains on 1979-2017, validates on 2019, tests on 2018, 2020, 2021
+or2	X15	4	2 not_opened	0.0	True	False	False		Pangu-Weather inference takes 1,400 ms on a single GPU, more than 10000x faster than IFS
+or2	X15	5	found	0.67	True	False	False		FourCastNet trains on 1979-2015 and validates on 2016 and 2017
+or2	X15	6	found	1.0	True	True	False		FourCastNet is about 45,000 times faster than NWP
+or2	X15	7	found	1.0	True	True	False		FourCastNet takes 7 seconds on four GPUs for a 100-member 24-hour forecast (as reported by Pangu-Weather)
+or2	X16	0	found	1.0	True	True	False		about 4% of RAPTOR's summaries contained minor hallucinations
+or2	X16	1	found	0.62	True	True	True		RAPTOR tree construction cost scales linearly with document length
+or2	X16	2	found	0.89	True	True	False		GraphRAG was evaluated only on two corpora of about 1 million tokens
+or2	X16	3	found	1.0	True	True	False		GraphRAG did not compare fabrication rates (e.g. SelfCheckGPT)
+or2	X16	4	2 not_opened	0.33	True	False	True		longer chunks need fewer LLM calls but degrade recall
+or2	X16	5	found	1.0	True	True	False		Self-RAG can still generate outputs not fully supported by citations
+or2	X16	6	found	0.91	True	True	False		longer, more fluent Self-RAG generations have more claims not fully supported by citations
+or2	X17	0	found	1.0	True	True	False		antigen escape: partial or complete loss of target antigen expression
+or2	X17	1	found	0.8	True	True	False		restricted trafficking and limited tumor infiltration
+or2	X17	2	found	0.83	True	True	False		CRS is mediated by IL-6 and treated with tocilizumab and corticosteroids
+or2	X17	3	found	0.75	True	True	False		IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS
+or2	X17	4	found	0.9	True	True	False		endothelial cells are an important IL-6 source; endothelial activation links CRS with neurotoxicity
+or2	X17	5	found	0.88	True	True	False		tocilizumab does not cross the blood-brain barrier, so corticosteroids are used for neurotoxicity
+or2	X17	6	found	1.0	True	True	False		exhausted T cells express inhibitory receptors PD-1, CTLA-4, TIM-3, LAG-3
+or2	X17	7	found	0.89	True	True	False		CAR-T exhaustion is triggered by co-inhibitory pathways, so checkpoint blockade is combined
+or2	X18	0	found	1.0	True	True	False		Contriever samples two independent spans (cropping) from a document as a positive pair
+or2	X18	1	2 not_opened	0.0	True	False	False		Contriever: in-batch negatives average 31.9 vs MoCo 30.1 nDCG@10
+or2	X18	2	found	1.0	True	True	False		CLMB augments contig features with Gaussian noise, random mask and random shift
+or2	X18	3	found	1.0	True	True	False		CLMB random mask masks each feature dimension with probability 0.01
+or2	X18	4	found	0.6	True	True	False		CLMB recovers the most near-complete genomes
+or2	X18	5	found	1.0	True	True	False		SCEPTR makes views by dropout noise and censoring residues or whole chains (autocontrastive)
+or2	X18	6	found	1.0	True	True	False		SCEPTR pre-trained on close to a million paired TCRs
+or2	X18	7	4 left_out	0.38	True	True	False		ablations show autocontrastive learning is the main factor in SCEPTR's performance
+or2	X19	0	found	1.0	True	True	False		ViT reshapes the image into a sequence of flattened 2D patches; the number of patches is the sequence length
+or2	X19	1	found	1.0	True	True	False		ClimaX variable tokenization: each variable is tokenized separately because datasets have different variables (CMIP6)
+or2	X19	2	found	1.0	True	True	False		ClimaX variable aggregation because sequence length grows with the number of variables (up to 48)
+or2	X19	3	found	1.0	True	True	False		ClimaX extends a standard ViT with 8 attention layers and embedding size 1024
+or2	X19	4	found	1.0	True	True	False		METAGENE-1 uses byte-pair encoding (BPE) instead of fixed-length k-mer tokenization
+or2	X19	5	found	0.83	True	True	False		METAGENE-1 is a decoder-only transformer of about 7 billion parameters (GPT/Llama style)
+or2	X19	6	2 not_opened	0.0	True	False	False		METAGENE-1 is pretrained on over 1.5 trillion base pairs from wastewater
+or2	X20	0	found	0.88	True	True	False		VirFinder uses k-mer frequency features with a lasso-regularised logistic regression
+or2	X20	1	4 left_out (near)	0.56	True	True	False		VirFinder trained on genomes sequenced before 1 January 2014 and tested on later ones
+or2	X20	2	2 not_opened	0.0	True	False	False		VirFinder AUROC 0.90-0.93 for assembled contigs over 500 bp
+or2	X20	3	2 not_opened	0.0	True	False	False		VirFinder-based model separated cirrhosis patients with AUROC 0.87 vs 0.77 for VirSorter
+or2	X20	4	2 not_opened	0.4	True	False	False		DeepVirFinder uses a convolutional neural network (convolutional, pooling, fully connected, dropout layers)
+or2	X20	5	found	1.0	True	True	False		DeepVirFinder AUROC 0.9494 vs VirFinder 0.9163 at 500 bp
+or2	X20	6	found	0.71	True	True	False		optimal k-mer length 8 in VirFinder; DeepVirFinder motif length 10
+or2	X21	0	found	1.0	True	True	False		FuXi says GraphCast outperforms HRES in 90% of 2760 variable and lead time combinations
+or2	X21	1	found	1.0	True	False	False		GraphCast itself reports outperforming on 90% of 1380 verification targets
+or2	X21	2	found	0.88	True	True	False		FuXi fine-tunes with a curriculum raising autoregressive steps from 2 to 12, following GraphCast
+or2	X21	3	found	0.83	True	True	False		GraphCast increased autoregressive steps from 1 to 12 (six hours to three days) during training
+or2	X21	4	found	0.86	True	True	False		FuXi pre-trains on one step then fine-tunes, similar to GraphCast
+or2	X21	5	found	0.62	True	True	False		GraphCast is a graph neural network on a multi-mesh from an icosahedron refined 6 times
+or2	X21	6	found	0.86	True	True	False		FuXi compares ACC and RMSE with ECMWF HRES and GraphCast
+or3	X10	0	found	0.9	True	True	False		FourCastNet claims to resolve extreme events such as tropical cyclones and atmospheric rivers
+or3	X10	1	found	1.0	True	True	False		FourCastNet forecast the formation, intensification and track of Hurricane Michael
+or3	X10	2	found	1.0	True	False	False		FourCastNet was trained on ERA5 from 1979 to 2015
+or3	X10	3	found	1.0	True	True	False		the later study removed Category 3-5 tropical cyclones (mslp below 988 hPa) from training
+or3	X10	4	found	1.0	True	True	False		noTC forecasts a moderate Category 3 storm instead of Category 5 (false negative)
+or3	X10	5	found	1.0	True	True	False		models trained without one basin (noWP, noNA) still generalize across basins
+or3	X10	6	4 left_out	0.0	True	True	False		gradient-wind balance is not observed within 200 km of the TC center
+or3	X11	0	2 not_opened	0.11	True	False	False		Transformers lack inductive biases of CNNs such as translation equivariance and locality
+or3	X11	1	4 left_out (near)	0.5	True	True	False		large scale training (14M-300M images) trumps inductive bias
+or3	X11	2	2 not_opened	0.0	True	False	False		on JFT subsets ResNets do better at 9M images, ViT better from 90M images
+or3	X11	3	found	0.8	True	True	False		CLIP is trained on 400 million image-text pairs
+or3	X11	4	found	1.0	True	True	False		CLIP trains 5 ResNets and 3 Vision Transformers
+or3	X11	5	found	1.0	True	True	False		CLIP vision transformers are about 3x more compute efficient than CLIP ResNets
+or3	X11	6	found	0.62	True	True	False		best CLIP model ViT-L/14 at 336 pixels is state of the art on 21 of 27 datasets
+or3	X12	0	found	1.0	True	True	False		Kraken maps each k-mer to the lowest common ancestor (LCA) of genomes containing it
+or3	X12	1	2 not_opened	0.0	True	False	False		Kraken classifies 4.1 million reads per minute, 909 times faster than Megablast
+or3	X12	2	2 not_opened	0.0	True	False	False		Kraken's default database requires 70 GB of memory
+or3	X12	3	found	0.75	True	True	False		Kraken 2 uses a compact hash table mapping minimizers to LCAs
+or3	X12	4	found	1.0	True	True	False		Kraken 2 uses 85% less memory than Kraken 1
+or3	X12	5	found	1.0	True	True	False		Kraken 2 classifies 93 million reads per minute, over 5 times faster than Kraken 1
+or3	X12	6	found	1.0	True	True	False		KrakenUniq counts unique k-mers per taxon with HyperLogLog
+or3	X12	7	found	0.8	True	True	False		unique k-mer counts separate true and false positives better than read counts
+or3	X12	8	found	1.0	True	True	False		Bracken re-estimates species abundance (Bayesian) from Kraken's LCA assignments
+or3	X13	0	found	1.0	True	True	False		InstructGPT adds a per-token KL penalty from the SFT model
+or3	X13	1	found	1.0	True	True	False		PPO-ptx mixes pretraining gradients into PPO to fix regressions (alignment tax)
+or3	X13	2	2 not_opened	0.0	True	False	False		outputs of the 1.3B PPO-ptx model are preferred to the 175B GPT-3
+or3	X13	3	found	1.0	True	True	False		DPO optimises with a simple binary cross-entropy (classification) loss, no reinforcement learning
+or3	X13	4	found	1.0	True	True	False		DPO win rate about 61% on TL;DR summarization vs PPO 57%
+or3	X13	5	found	0.8	True	False	False		DPO uses beta 0.5 for TL;DR
+or3	X13	6	found	1.0	True	True	False		DPO and PPO are also compared under distribution shift on CNN/DailyMail
+or3	X14	0	found	1.0	True	True	False		DPR top-20 accuracy on NQ 78.4 vs BM25 59.1
+or3	X14	1	found	1.0	True	True	False		DPR top-100 accuracy on NQ 85.4
+or3	X14	2	2 not_opened	0.0	True	False	False		unsupervised Contriever recall@100 on NQ 77.1 vs BM25 76.0
+or3	X14	3	found	1.0	True	True	False		fine-tuned Contriever nDCG@10 on BEIR NQ 49.8
+or3	X14	4	found	1.0	True	True	False		unsupervised E5-PT large nDCG@10 on NQ 41.7 vs Contriever 25.4
+or3	X14	5	found	1.0	True	True	False		fine-tuned E5 large R@20 on NQ 86.4
+or3	X15	0	found	1.0	True	True	False		GraphCast trained on 39 years (1979-2017) of ERA5
+or3	X15	1	2 not_opened	0.0	True	False	False		GraphCast makes a 10-day forecast in under 60 seconds on one Cloud TPU v4
+or3	X15	2	2 not_opened	0.0	True	False	False		GraphCast outperforms operational systems on 90% of 1380 verification targets
+or3	X15	3	found	0.75	True	False	False		Pangu-Weather trains on 1979-2017, validates on 2019, tests on 2018, 2020, 2021
+or3	X15	4	2 not_opened	0.0	True	False	False		Pangu-Weather inference takes 1,400 ms on a single GPU, more than 10000x faster than IFS
+or3	X15	5	found	0.67	True	False	False		FourCastNet trains on 1979-2015 and validates on 2016 and 2017
+or3	X15	6	found	0.8	True	True	False		FourCastNet is about 45,000 times faster than NWP
+or3	X15	7	2 not_opened	0.5	True	False	False		FourCastNet takes 7 seconds on four GPUs for a 100-member 24-hour forecast (as reported by Pangu-Weather)
+or3	X16	0	found	1.0	True	True	False		about 4% of RAPTOR's summaries contained minor hallucinations
+or3	X16	1	found	0.62	True	True	True		RAPTOR tree construction cost scales linearly with document length
+or3	X16	2	found	0.89	True	True	False		GraphRAG was evaluated only on two corpora of about 1 million tokens
+or3	X16	3	found	1.0	True	True	False		GraphRAG did not compare fabrication rates (e.g. SelfCheckGPT)
+or3	X16	4	2 not_opened	0.33	True	False	True		longer chunks need fewer LLM calls but degrade recall
+or3	X16	5	found	1.0	False	True	False		Self-RAG can still generate outputs not fully supported by citations
+or3	X16	6	found	0.91	True	True	False		longer, more fluent Self-RAG generations have more claims not fully supported by citations
+or3	X17	0	found	1.0	True	True	False		antigen escape: partial or complete loss of target antigen expression
+or3	X17	1	found	1.0	True	True	False		restricted trafficking and limited tumor infiltration
+or3	X17	2	found	0.83	True	True	False		CRS is mediated by IL-6 and treated with tocilizumab and corticosteroids
+or3	X17	3	found	0.75	True	True	False		IL-6, IL-10 and interferon gamma are the core elevated cytokines in CRS
+or3	X17	4	found	1.0	True	True	False		endothelial cells are an important IL-6 source; endothelial activation links CRS with neurotoxicity
+or3	X17	5	found	0.88	True	True	False		tocilizumab does not cross the blood-brain barrier, so corticosteroids are used for neurotoxicity
+or3	X17	6	found	1.0	True	True	False		exhausted T cells express inhibitory receptors PD-1, CTLA-4, TIM-3, LAG-3
+or3	X17	7	found	1.0	True	True	False		CAR-T exhaustion is triggered by co-inhibitory pathways, so checkpoint blockade is combined
+or3	X18	0	found	1.0	True	True	False		Contriever samples two independent spans (cropping) from a document as a positive pair
+or3	X18	1	2 not_opened	0.0	True	False	False		Contriever: in-batch negatives average 31.9 vs MoCo 30.1 nDCG@10
+or3	X18	2	found	1.0	True	True	False		CLMB augments contig features with Gaussian noise, random mask and random shift
+or3	X18	3	found	1.0	True	True	False		CLMB random mask masks each feature dimension with probability 0.01
+or3	X18	4	4 left_out	0.2	True	True	False		CLMB recovers the most near-complete genomes
+or3	X18	5	found	1.0	True	True	False		SCEPTR makes views by dropout noise and censoring residues or whole chains (autocontrastive)
+or3	X18	6	found	0.67	True	True	False		SCEPTR pre-trained on close to a million paired TCRs
+or3	X18	7	found	0.62	True	True	False		ablations show autocontrastive learning is the main factor in SCEPTR's performance
+or3	X19	0	found	1.0	True	True	False		ViT reshapes the image into a sequence of flattened 2D patches; the number of patches is the sequence length
+or3	X19	1	found	1.0	True	True	False		ClimaX variable tokenization: each variable is tokenized separately because datasets have different variables (CMIP6)
+or3	X19	2	found	1.0	True	True	False		ClimaX variable aggregation because sequence length grows with the number of variables (up to 48)
+or3	X19	3	found	1.0	True	True	False		ClimaX extends a standard ViT with 8 attention layers and embedding size 1024
+or3	X19	4	found	1.0	True	True	False		METAGENE-1 uses byte-pair encoding (BPE) instead of fixed-length k-mer tokenization
+or3	X19	5	found	0.83	True	True	False		METAGENE-1 is a decoder-only transformer of about 7 billion parameters (GPT/Llama style)
+or3	X19	6	2 not_opened	0.0	True	False	False		METAGENE-1 is pretrained on over 1.5 trillion base pairs from wastewater
+or3	X20	0	found	0.62	True	True	False		VirFinder uses k-mer frequency features with a lasso-regularised logistic regression
+or3	X20	1	4 left_out	0.0	True	True	False		VirFinder trained on genomes sequenced before 1 January 2014 and tested on later ones
+or3	X20	2	2 not_opened	0.0	True	False	False		VirFinder AUROC 0.90-0.93 for assembled contigs over 500 bp
+or3	X20	3	2 not_opened	0.0	True	False	False		VirFinder-based model separated cirrhosis patients with AUROC 0.87 vs 0.77 for VirSorter
+or3	X20	4	2 not_opened	0.2	True	False	False		DeepVirFinder uses a convolutional neural network (convolutional, pooling, fully connected, dropout layers)
+or3	X20	5	found	1.0	True	True	False		DeepVirFinder AUROC 0.9494 vs VirFinder 0.9163 at 500 bp
+or3	X20	6	found	0.71	True	True	False		optimal k-mer length 8 in VirFinder; DeepVirFinder motif length 10
+or3	X21	0	found	1.0	True	True	False		FuXi says GraphCast outperforms HRES in 90% of 2760 variable and lead time combinations
+or3	X21	1	found	1.0	True	False	False		GraphCast itself reports outperforming on 90% of 1380 verification targets
+or3	X21	2	found	0.88	True	True	False		FuXi fine-tunes with a curriculum raising autoregressive steps from 2 to 12, following GraphCast
+or3	X21	3	found	1.0	True	True	False		GraphCast increased autoregressive steps from 1 to 12 (six hours to three days) during training
+or3	X21	4	found	0.86	True	True	False		FuXi pre-trains on one step then fine-tunes, similar to GraphCast
+or3	X21	5	found	0.62	True	True	False		GraphCast is a graph neural network on a multi-mesh from an icosahedron refined 6 times
+or3	X21	6	found	0.86	True	True	False		FuXi compares ACC and RMSE with ECMWF HRES and GraphCast

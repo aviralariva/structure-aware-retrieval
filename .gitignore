@@ -34,3 +34,5 @@ reports/traces/
 reports/eval/*.html
 reports/eval/*.log
 *.log
+# screenshot that shows a figure from a paper
+reports/openwebui/answer_figure_sources.jpg

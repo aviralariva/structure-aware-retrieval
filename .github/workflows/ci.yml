@@ -1,0 +1,137 @@
+# CI for structure-aware-retrieval, modelled on the stages of aviralariva/ci-cd-factory
+# (lint -> security -> build & test -> container -> deploy). Written out here instead of calling that blueprint:
+# it refers to a placeholder owner and an unpinned trivy-action range. Third-party actions are pinned to full SHAs.
+# No repository secrets are used. Paid model evaluations never run in CI. There is no deployment stage yet:
+# there is no production server.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.11.3"
+  # tests must never reach a model server: point every endpoint at a closed local port
+  LLM_BASE_URL: http://127.0.0.1:9/v1
+  EMBED_BASE_URL: http://127.0.0.1:9/v1
+  OPENROUTER_API_KEY: ""
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Ruff (config in pyproject.toml)
+        run: uvx ruff@0.14.10 check --output-format=github .
+      - name: yamllint (relaxed)
+        run: uvx yamllint@1.37.1 .github config eval docker-compose.yml   # config in .yamllint
+      - name: Hadolint (Dockerfiles)
+        run: |
+          for f in $(git ls-files '*Dockerfile*'); do
+            echo "::group::$f"; docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold error - < "$f"; echo "::endgroup::"
+          done
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No secrets files, papers, data or backups in the repository
+        run: |
+          forbidden='(^|/)\.env($|\.)|(^|/)mac\.env$|^data/(pdfs|mineru|store|qdrant|open-webui)/'
+          forbidden="$forbidden|^backups/|\.pdf$|^\.mineru/|^reports/eval/[^/]+/"
+          bad=$(git ls-files | grep -E "$forbidden" | grep -vE '(^|/)(\.env|mac\.env)\.example$' || true)
+          if [ -n "$bad" ]; then echo "::error::files that must not be committed:"; echo "$bad"; exit 1; fi
+          echo "ok: no .env files, papers, parsed data, saved runs or backups tracked"
+      - name: Gitleaks (whole history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+  test:
+    needs: [lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+      - name: Install (locked)
+        run: uv sync --locked --extra dev
+      - name: Tests (self-contained; the paper library is not in the repository)
+        # needs_library tests are reported as skipped with their reason (-rs)
+        run: uv run --locked pytest -q -rs --junitxml=reports/junit-${{ matrix.python }}.xml tests
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-${{ matrix.python }}
+          path: reports/junit-${{ matrix.python }}.xml
+          retention-days: 7
+
+  build:
+    needs: [lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.11"
+      - name: Build sdist and wheel
+        run: uv build -o dist
+      - name: Import the built wheel
+        run: |
+          uv run --isolated --no-project --with dist/*.whl python -c \
+            "import sar, sar.retrieval.filters, sar.agent.searchfirst_v2, sar.serve.app; print('import ok')"
+      - name: Compile the Open WebUI function and forwarder
+        run: python3 -m py_compile integrations/openwebui/*.py deploy/openwebui/*.py
+
+  container:
+    # build-only check of the MinerU parsing image (deploy/mineru); nothing is pushed
+    if: github.event_name != 'pull_request'
+    needs: [test, build, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build deploy/mineru image (no push)
+        run: docker build -t sar-mineru:ci deploy/mineru

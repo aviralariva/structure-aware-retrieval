@@ -1,0 +1,370 @@
+{
+ "k": 10,
+ "dense": true,
+ "cases": [
+  {
+   "id": "X10",
+   "category": "claim_vs_test",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 7,
+    "share": 0.29,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "2202.11214#s_u1",
+     "2410.14932#s_u4"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 2,
+    "gold_sections": 7,
+    "share": 0.29,
+    "papers_reached": 1,
+    "papers": 2,
+    "reached": [
+     "2202.11214#s3.1",
+     "2202.11214#s_u1"
+    ]
+   },
+   "papers_named": [
+    "2202.11214"
+   ]
+  },
+  {
+   "id": "X11",
+   "category": "claim_vs_test",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 6,
+    "share": 0.33,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "2010.11929#s1",
+     "2010.11929#s4.3"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 2,
+    "gold_sections": 6,
+    "share": 0.33,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "2010.11929#s1",
+     "2010.11929#s4.3"
+    ]
+   },
+   "papers_named": [
+    "2103.00020",
+    "2010.11929"
+   ]
+  },
+  {
+   "id": "X12",
+   "category": "method_comparison",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 7,
+    "share": 0.29,
+    "papers_reached": 2,
+    "papers": 4,
+    "reached": [
+     "PMC6238331#s_u1",
+     "PMC6238331#s_u8"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 3,
+    "gold_sections": 7,
+    "share": 0.43,
+    "papers_reached": 4,
+    "papers": 4,
+    "reached": [
+     "PMC4053813#s_u9",
+     "PMC6238331#s_u1",
+     "PMC6883579#s_abstract"
+    ]
+   },
+   "papers_named": [
+    "PMC6238331",
+    "PMC6883579",
+    "PMC12016282",
+    "PMC4053813"
+   ]
+  },
+  {
+   "id": "X13",
+   "category": "method_comparison",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 6,
+    "share": 0.33,
+    "papers_reached": 1,
+    "papers": 2,
+    "reached": [
+     "2305.18290#s1",
+     "2305.18290#s6.2"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 3,
+    "gold_sections": 6,
+    "share": 0.5,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "2203.02155#s1",
+     "2305.18290#s1",
+     "2305.18290#s6.2"
+    ]
+   },
+   "papers_named": [
+    "2203.02155",
+    "2305.18290"
+   ]
+  },
+  {
+   "id": "X14",
+   "category": "numbers_alignment",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 5,
+    "share": 0.4,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "2004.04906#s5",
+     "2112.09118#s4.3"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 3,
+    "gold_sections": 5,
+    "share": 0.6,
+    "papers_reached": 3,
+    "papers": 3,
+    "reached": [
+     "2004.04906#s5",
+     "2112.09118#s4.3",
+     "2212.03533#s5.3"
+    ]
+   },
+   "papers_named": [
+    "2112.09118",
+    "2004.04906",
+    "2212.03533"
+   ]
+  },
+  {
+   "id": "X15",
+   "category": "numbers_alignment",
+   "plain": {
+    "gold_sections_reached": 1,
+    "gold_sections": 7,
+    "share": 0.14,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "2211.02556#s1"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 1,
+    "gold_sections": 7,
+    "share": 0.14,
+    "papers_reached": 3,
+    "papers": 3,
+    "reached": [
+     "2211.02556#s1"
+    ]
+   },
+   "papers_named": [
+    "2211.02556",
+    "2202.11214",
+    "2212.12794"
+   ]
+  },
+  {
+   "id": "X16",
+   "category": "limitations",
+   "plain": {
+    "gold_sections_reached": 0,
+    "gold_sections": 6,
+    "share": 0.0,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": []
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 0,
+    "gold_sections": 6,
+    "share": 0.0,
+    "papers_reached": 3,
+    "papers": 3,
+    "reached": []
+   },
+   "papers_named": [
+    "2310.11511",
+    "2404.16130",
+    "2401.18059"
+   ]
+  },
+  {
+   "id": "X17",
+   "category": "limitations",
+   "plain": {
+    "gold_sections_reached": 3,
+    "gold_sections": 7,
+    "share": 0.43,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "PMC8024391#s_abstract",
+     "PMC8024391#s_u10",
+     "PMC8024391#s_u11"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 3,
+    "gold_sections": 7,
+    "share": 0.43,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "PMC8024391#s_abstract",
+     "PMC8024391#s_u10",
+     "PMC8024391#s_u11"
+    ]
+   },
+   "papers_named": [
+    "PMC6003181",
+    "PMC8024391"
+   ]
+  },
+  {
+   "id": "X18",
+   "category": "cross_domain",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 7,
+    "share": 0.29,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "2111.09656#s1",
+     "2406.06397#s_u3"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 3,
+    "gold_sections": 7,
+    "share": 0.43,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "2111.09656#s1",
+     "2111.09656#s_abstract",
+     "2112.09118#s3.1.2"
+    ]
+   },
+   "papers_named": [
+    "2112.09118",
+    "2111.09656"
+   ]
+  },
+  {
+   "id": "X19",
+   "category": "cross_domain",
+   "plain": {
+    "gold_sections_reached": 3,
+    "gold_sections": 7,
+    "share": 0.43,
+    "papers_reached": 2,
+    "papers": 3,
+    "reached": [
+     "2301.10343#s3.2.1",
+     "2301.10343#s3.2.3",
+     "2501.02045#s3.2"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 4,
+    "gold_sections": 7,
+    "share": 0.57,
+    "papers_reached": 3,
+    "papers": 3,
+    "reached": [
+     "2010.11929#s3.1",
+     "2301.10343#s3.2.1",
+     "2301.10343#s3.2.3",
+     "2501.02045#s3.2"
+    ]
+   },
+   "papers_named": [
+    "1706.03762",
+    "2501.02045",
+    "2301.10343",
+    "2010.11929"
+   ]
+  },
+  {
+   "id": "X20",
+   "category": "citation_chain",
+   "plain": {
+    "gold_sections_reached": 2,
+    "gold_sections": 7,
+    "share": 0.29,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "1806.07810#s3.2",
+     "PMC5501583#s_u9"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 1,
+    "gold_sections": 7,
+    "share": 0.14,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "1806.07810#s3.2"
+    ]
+   },
+   "papers_named": [
+    "1806.07810",
+    "PMC5501583"
+   ]
+  },
+  {
+   "id": "X21",
+   "category": "citation_chain",
+   "plain": {
+    "gold_sections_reached": 4,
+    "gold_sections": 7,
+    "share": 0.57,
+    "papers_reached": 2,
+    "papers": 2,
+    "reached": [
+     "2212.12794#s_u2",
+     "2306.12873#s3.3.1",
+     "2306.12873#s3.3.2",
+     "2306.12873#s4.1"
+    ]
+   },
+   "searchfirst_first_search": {
+    "gold_sections_reached": 0,
+    "gold_sections": 7,
+    "share": 0.0,
+    "papers_reached": 1,
+    "papers": 2,
+    "reached": []
+   },
+   "papers_named": [
+    "2212.12794"
+   ]
+  }
+ ]
+}
